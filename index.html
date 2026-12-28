@@ -373,7 +373,6 @@ const library=[
  ['Standing Hip Extension','Bodyweight exercises','Hold support and move one leg gently backwards without arching your lower back. Return slowly.'],
  ['Prone Hip Extension','Bodyweight exercises','Lie face down only if comfortable. Tighten glute and lift one straight leg a small distance without arching your back.'],
  ['Knee Push-Up','Bodyweight exercises','From hands and knees, keep body aligned from head to knees and lower a short distance. Stop if shoulder or wrist pain occurs.'],
- ['Bird Dog Hold','Bodyweight exercises','From hands and knees, extend opposite arm and leg only if comfortable, hold briefly, then change sides. Keep hips level.'],
  ['Standing Wall Angel','Bodyweight exercises','Stand with back near a wall and move arms only through a comfortable range. Do not force shoulders overhead.'],
  ['Supported Single-Leg Balance','Bodyweight exercises','Stand beside a stable support and shift weight to one foot. Hold briefly, then switch. Keep fingertips on support as needed.'],
  ['Glute Bridge March','Bodyweight exercises','Lift into a comfortable glute bridge. If stable and pain-free, lift one foot a little, lower, then alternate; otherwise keep both feet down.'],
@@ -433,14 +432,16 @@ function getWorkoutItems(dayIndex){
  if(!Array.isArray(data.gymPlans[key])){
   data.gymPlans[key]=plans[dayIndex].items.map((item,i)=>{
    const match=String(item[1]).match(/^(\d+)\s*[×x]\s*(\d+)/i);
-   const count=match?Number(match[1]):2;
+   const count=match?Number(match[1]):3;
    const reps=match?Number(match[2]):10;
    const oldWeight=data.weights[dayIndex+"-"+i]||"";
    return {id:"d"+dayIndex+"e"+i,name:item[0],sets:Array.from({length:count},()=>({weight:oldWeight,reps:String(reps),done:false})),completed:false,extra:false};
   });
  }
  data.gymPlans[key].forEach((item,i)=>{
-  if(!Array.isArray(item.sets))item.sets=[{weight:"",reps:"10",done:false},{weight:"",reps:"10",done:false}];
+  if(!Array.isArray(item.sets))item.sets=Array.from({length:3},()=>({weight:"",reps:"10",done:false}));
+  // Standardise editable workouts to three sets while preserving existing set data.
+  while(item.sets.length<3)item.sets.push({weight:"",reps:String(item.sets[item.sets.length-1]?.reps||"10"),done:false});
   if(typeof item.completed!=="boolean")item.completed=false;
   if(!item.id)item.id="d"+dayIndex+"e"+i;
  });
@@ -643,7 +644,7 @@ function render(){
    const sel=document.getElementById("addWorkoutExercise");
    if(sel.value===""){alert("Choose an exercise first.");return;}
    const choice=library[Number(sel.value)];
-   items.push({id:"extra"+Date.now(),name:choice[0],sets:[{weight:"",reps:"10",done:false},{weight:"",reps:"10",done:false}],completed:false,extra:true});
+   items.push({id:"extra"+Date.now(),name:choice[0],sets:Array.from({length:3},()=>({weight:"",reps:"10",done:false})),completed:false,extra:true});
    save();render();
    const cards=app.querySelectorAll("[data-workout-item]");
    if(cards.length)cards[cards.length-1].open=true;
@@ -718,7 +719,7 @@ function render(){
    const found=library.find(x=>x[0].toLowerCase()===name.trim().toLowerCase());
    if(!found){alert("Choose an exercise from the suggested list.");return;}
    if(builderItems.some(x=>x.name===found[0])){alert("That exercise is already in this workout.");return;}
-   builderItems.push({name:found[0],sets:2,reps:10});drawBuilder();
+   builderItems.push({name:found[0],sets:3,reps:10});drawBuilder();
   };
   app.querySelectorAll("[data-template]").forEach(b=>b.onclick=()=>{
    const type=b.dataset.template;
@@ -727,7 +728,7 @@ function render(){
     type==="Upper Body"?["Seated chest press","Seated cable row","Lat pulldown","Biceps curl","Triceps pushdown"]:
     ["Dead bug","Bird dog","Plank","Reverse crunch","Bicycle crunch"];
    const matches=wanted.map(name=>library.find(x=>x[0].toLowerCase()===name.toLowerCase())).filter(Boolean);
-   builderItems=matches.map(x=>({name:x[0],sets:2,reps:10}));
+   builderItems=matches.map(x=>({name:x[0],sets:3,reps:10}));
    document.getElementById("customWorkoutName").value=type;
    drawBuilder();
   });
@@ -823,7 +824,7 @@ function render(){
     <div class="library-card-actions"><button class="primary" data-lib-add="${i}">＋ Add to today's workout</button><button class="secondary" data-lib-log="${i}">Log exercise</button></div>
    </article>`).join(""):"<div class='library-empty'>No exercises match. Try another search or category.</div>";
    document.querySelectorAll("[data-lib-fav]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.libFav);data.favorites=data.favorites.includes(i)?data.favorites.filter(v=>v!==i):[...data.favorites,i];save();renderCards();});
-   document.querySelectorAll("[data-lib-add]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.libAdd),x=library[i],items=getWorkoutItems(data.day);items.push({id:"lib"+Date.now()+i,name:x[0],sets:[{weight:"",reps:"10",done:false},{weight:"",reps:"10",done:false}],completed:false,extra:true});save();alert(x[0]+" added to "+plans[data.day].day+"'s workout.");});
+   document.querySelectorAll("[data-lib-add]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.libAdd),x=library[i],items=getWorkoutItems(data.day);items.push({id:"lib"+Date.now()+i,name:x[0],sets:Array.from({length:3},()=>({weight:"",reps:"10",done:false})),completed:false,extra:true});save();alert(x[0]+" added to "+plans[data.day].day+"'s workout.");});
    document.querySelectorAll("[data-lib-log]").forEach(b=>b.onclick=()=>logExercise(library[Number(b.dataset.libLog)][0]));
   };
   app.innerHTML=`<h2>Exercise Library</h2>
