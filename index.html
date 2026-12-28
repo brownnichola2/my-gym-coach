@@ -562,6 +562,7 @@ function render(){
   <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open fat diary"><small>FAT</small><strong>${t.fat} / ${data.fatTarget}g</strong><span class="card-hint">${Math.max(0,data.fatTarget-t.fat)}g remaining</span></div>
   <div class="card tap-card" role="button" tabindex="0" data-go="progress" aria-label="Open steps and progress"><small>DAILY STEPS</small><strong>${Number(data.steps).toLocaleString()} / ${Number(data.stepTarget).toLocaleString()}</strong><span class="card-hint">Tap to update steps ↗</span></div>
   </div>
+  ${box("Water intake",`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><strong style="font-size:26px;color:#ff2d9a">${(Number(data.water)||0).toFixed(2)} L</strong><span class="muted">Daily water logged</span></div><div class="row"><button class="secondary" id="homeWater250">+250 ml</button><button class="secondary" id="homeWater500">+500 ml</button></div><p class="muted" style="margin:9px 0 0">Use the buttons to add water. You can edit your total in Progress.</p>`)}
   <h2>Today's training</h2>
   ${box(plans[data.day].day+" – "+(data.restDays.includes(data.day)?"Rest day":plans[data.day].name),`<p class="muted">Your selected day</p><button class="primary" id="openGym">Open workout</button>`)}
   <h2>Daily checklist</h2>
@@ -571,6 +572,8 @@ function render(){
   }).join(""))}
   <div class="notice">Your information is saved in this browser on this device. Keep a separate backup if you change phones or clear browser data.</div>`;
   document.getElementById("openGym").onclick=()=>setPage("gym");
+  document.getElementById("homeWater250").onclick=()=>{data.water=Math.round((Number(data.water)||0)*100+25)/100;save();render();};
+  document.getElementById("homeWater500").onclick=()=>{data.water=Math.round((Number(data.water)||0)*100+50)/100;save();render();};
   document.querySelectorAll(".tap-card[data-go]").forEach(card=>{
    const go=()=>setPage(card.dataset.go);
    card.addEventListener("click",go);
