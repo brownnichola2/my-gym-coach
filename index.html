@@ -81,6 +81,11 @@ label,.muted,.card small{color:#b8b8c0}
 .workout-add{display:flex;gap:8px;align-items:center}
 .workout-add select{flex:1;min-width:0}
 .workout-summary{color:#ff8bc5;font-size:12px;margin-top:5px}
+.history-session{background:#171719;border:1px solid #38383e;border-radius:12px;padding:12px;margin:9px 0}
+.history-session summary{cursor:pointer;color:#fff;font-weight:650}
+.history-session .history-set{font-size:12px;color:#c9c9d0;padding:6px 0;border-bottom:1px solid #303036}
+.pb-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #303036}
+.pb-value{color:#ff2d9a;font-weight:700;white-space:nowrap}
 
 </style>
 </head>
@@ -507,9 +512,14 @@ function render(){
    if(cards.length)cards[cards.length-1].open=true;
   };
   document.getElementById("finish").onclick=()=>{
-   const session={date:date(),day:p.day,name:p.name,exercises:items.map(x=>({name:x.name,sets:x.sets.map(s=>({...s})),completed:x.completed}))};
+   const session={id:"session"+Date.now(),date:date(),day:p.day,name:p.name,exercises:items.map(x=>({name:x.name,sets:x.sets.map(s=>({...s})),completed:x.completed}))};
    data.workouts.push(session);
-   save();alert("Workout saved! Well done.");render();
+   // Keep a permanent set-by-set record for personal-best calculations.
+   session.exercises.forEach(ex=>ex.sets.forEach(set=>{
+    const weight=Number(set.weight),reps=Number(set.reps);
+    if(set.done&&weight>0&&reps>0)data.exerciseLogs.push({date:session.date,name:ex.name,weight,reps});
+   }));
+   save();alert("Workout saved! Your session and any new personal bests have been recorded.");render();
   };
   document.getElementById("rest60").onclick=()=>startTimer(60);
   document.getElementById("rest90").onclick=()=>startTimer(90);
@@ -575,8 +585,8 @@ function render(){
   ${box("Water intake",`<div class="row"><input id="newWater" type="number" min="0" step=".1" value="${esc(data.water)}"><span>Litres</span></div><button class="primary" id="saveWater" style="margin-top:9px;width:100%">Save water</button>`)}
   ${box("Measurements",`<div class="row"><input id="measureName" placeholder="e.g. Waist"><input id="measureValue" type="number" step=".1" placeholder="cm"></div><button class="primary" id="saveMeasure" style="margin-top:9px;width:100%">Save measurement</button>${(data.measurements||[]).slice().reverse().map(x=>`<div class="entry">${esc(x.name)} · ${esc(x.value)} cm <span class="muted">${esc(x.date)}</span></div>`).join("")}`)}
   ${box("Weight history",data.weighins.slice().reverse().map(x=>`<div class="entry">${esc(x.date)} <strong style="float:right">${esc(x.weight)} kg</strong></div>`).join("")||"<p class='muted'>Your weigh-ins will appear here.</p>")}
-  ${box("Workout history",data.workouts.slice().reverse().map(x=>`<div class="entry">${esc(x.date)} – ${esc(x.name)}</div>`).join("")||"<p class='muted'>No workouts recorded yet.</p>")}
-  ${box("Exercise personal bests",data.exerciseLogs.length?library.map(x=>{const records=data.exerciseLogs.filter(r=>r.name===x[0]);return records.length?`<div class="entry"><strong>${esc(x[0])}</strong><span style="float:right">${Math.max(...records.map(r=>Number(r.weight)||0))} kg</span></div>`:"";}).join(""):"<p class='muted'>Your bests will appear as you log exercises.</p>")}`;
+  ${box("Workout history",data.workouts.length?data.workouts.slice().reverse().map((x,i)=>`<details class="history-session"><summary>${esc(x.date)} · ${esc(x.name)} <span style="float:right;color:#ff2d9a">${(x.exercises||[]).filter(e=>e.completed).length}/${(x.exercises||[]).length} exercises</span></summary><div style="margin-top:10px">${(x.exercises||[]).map(ex=>`<div class="history-set"><strong>${esc(ex.name)}</strong>${(ex.sets||[]).map((set,j)=>`<div>Set ${j+1}: ${set.weight!==""&&set.weight!=null?esc(set.weight)+" kg":"Weight not entered"} × ${esc(set.reps||"—")} reps ${set.done?"· Completed":""}</div>`).join("")}</div>`).join("")}</div></details>`).join(""):"<p class='muted'>No workouts recorded yet. Save a completed session from the Gym tab and it will appear here.</p>")}
+  ${box("Exercise personal bests",(()=>{const names=[...new Set(data.exerciseLogs.map(r=>r.name))];return names.length?names.map(name=>{const records=data.exerciseLogs.filter(r=>r.name===name);const best=Math.max(...records.map(r=>Number(r.weight)||0));const bestRecords=records.filter(r=>Number(r.weight)===best);const bestReps=Math.max(...bestRecords.map(r=>Number(r.reps)||0));return `<div class="pb-row"><strong>${esc(name)}</strong><span class="pb-value">${best} kg × ${bestReps}</span></div>`;}).join(""):"<p class='muted'>Your personal bests will appear here after you save workouts with completed sets and recorded weights.</p>";})())}`;
   document.getElementById("saveWeight").onclick=()=>{const v=Number(document.getElementById("newWeight").value);if(v>0){data.weight=v;data.weighins.push({date:date(),weight:v});save();render();}};
   document.getElementById("saveSteps").onclick=()=>{data.steps=Math.max(0,Number(document.getElementById("newSteps").value)||0);save();render();};
   document.getElementById("saveWater").onclick=()=>{data.water=Math.max(0,Number(document.getElementById("newWater").value)||0);save();render();};
