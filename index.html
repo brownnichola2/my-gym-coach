@@ -933,8 +933,13 @@ function render(){
   ${box("Add a meal",`<form id="foodForm">
   <label>Meal or food</label><input id="meal" required placeholder="e.g. Chicken breast" style="width:100%">
   <div style="border:1px solid #49434b;border-radius:12px;padding:12px;margin:12px 0;background:#201d22">
-   <strong style="color:#ff8bc4">⚖️ Weighed food calculator</strong>
-   <p class="muted" style="font-size:12px">Enter the nutrition values shown per 100g on the packet or your chosen food reference. Choose whether that reference is for raw or cooked food, then enter the weight you actually ate.</p>
+   <strong style="color:#ff8bc4">🔎 Find food nutrition automatically</strong>
+   <p class="muted" style="font-size:12px">Search the food database for a packaged product, choose the correct match, then enter how many grams you ate. You can also use the nutrition label as a fallback.</p>
+   <div class="row"><div style="flex:1"><label>Search food or product</label><input id="foodLookup" type="search" placeholder="e.g. Tesco Greek yoghurt"></div><div style="align-self:end"><button type="button" class="secondary" id="searchFoodDB">Search database</button></div></div>
+   <div id="foodLookupResults" aria-live="polite"></div>
+   <p class="muted" style="font-size:11px">Packaged-product results are supplied by Open Food Facts and may be incomplete. Check the brand and product match against your packet.</p>
+   <strong style="color:#ff8bc4;display:block;margin-top:14px">⚖️ Weighed food calculator</strong>
+   <p class="muted" style="font-size:12px">Enter the weight you ate. Select the same raw, cooked or packaged state as the nutrition reference. Values below are filled from your selected database result, or can be entered from a label.</p>
    <div class="row"><div><label>Weight eaten (g)</label><input id="foodGrams" type="number" min="0.1" step="0.1" placeholder="e.g. 150"></div><div><label>Reference type</label><select id="foodState"><option value="raw">Raw</option><option value="cooked">Cooked</option><option value="as-sold">As sold / packaged</option></select></div></div>
    <label>Nutrition per 100g of selected reference</label>
    <div class="row"><div><label>Calories</label><input id="per100Cal" type="number" min="0" step="0.1" placeholder="kcal"></div><div><label>Protein (g)</label><input id="per100Protein" type="number" min="0" step="0.1" placeholder="g"></div></div>
@@ -952,6 +957,36 @@ function render(){
   let mealPhotoData="";
   const photoInput=document.getElementById("mealPhoto");
   photoInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),scale=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);mealPhotoData=c.toDataURL("image/jpeg",.65);document.getElementById("mealPhotoPreview").innerHTML=`<img src="${mealPhotoData}" alt="Meal preview" style="width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px">`;};img.src=reader.result;};reader.readAsDataURL(f);};
+  const lookupButton=document.getElementById("searchFoodDB");
+  lookupButton.onclick=async()=>{
+   const query=document.getElementById("foodLookup").value.trim();
+   const resultsBox=document.getElementById("foodLookupResults");
+   if(query.length<2){alert("Type at least two letters of the food or product name.");return;}
+   lookupButton.disabled=true;lookupButton.textContent="Searching…";resultsBox.innerHTML='<p class="muted">Searching the food database…</p>';
+   try{
+    const url="https://world.openfoodfacts.org/cgi/search.pl?search_terms="+encodeURIComponent(query)+"&search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,quantity,code,nutriments";
+    const response=await fetch(url,{headers:{"Accept":"application/json"}});
+    if(!response.ok)throw new Error("Food database unavailable");
+    const result=await response.json();
+    const products=(result.products||[]).filter(p=>p.product_name&&p.nutriments&&(
+      p.nutriments["energy-kcal_100g"]!=null||p.nutriments["energy-kcal_value"]!=null||p.nutriments["energy_100g"]!=null
+    ));
+    if(!products.length){resultsBox.innerHTML='<p class="muted">No usable matches found. Try the brand and product name, scan the packet barcode when available, or enter the packet values manually.</p>';return;}
+    resultsBox.innerHTML='<p class="muted" style="font-size:12px">Choose the exact product and brand:</p>'+products.map((p,i)=>`<button type="button" class="secondary" data-food-result="${i}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;white-space:normal"><strong>${esc(p.product_name)}</strong><br><small>${esc(p.brands||"Brand not listed")} · ${esc(p.quantity||"Pack size not listed")}</small></button>`).join("");
+    resultsBox.querySelectorAll("[data-food-result]").forEach(button=>button.onclick=()=>{
+     const p=products[Number(button.dataset.foodResult)],n=p.nutriments||{};
+     const kcal=n["energy-kcal_100g"]??n["energy-kcal_value"]??(n["energy_100g"]!=null?Number(n["energy_100g"])/4.184:null);
+     const fields=[kcal,n.proteins_100g,n.fiber_100g??n.fibers_100g,n.carbohydrates_100g,n.fat_100g];
+     if(fields.some(v=>v===null||v===undefined||!Number.isFinite(Number(v)))){alert("This product does not have all five nutrition values. Please use its packet label to complete the missing values.");}
+     document.getElementById("meal").value=[p.brands,p.product_name].filter(Boolean).join(" ");
+     const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
+     ids.forEach((id,i)=>{if(fields[i]!==null&&fields[i]!==undefined&&Number.isFinite(Number(fields[i])))document.getElementById(id).value=Number(fields[i]);});
+     document.getElementById("foodState").value="as-sold";
+     resultsBox.innerHTML=`<p style="color:#ff8bc4;font-size:13px">✓ Selected ${esc(p.product_name)}. Nutrition values loaded per 100g as sold. Check the packet before saving.</p>`;
+    });
+   }catch(err){resultsBox.innerHTML='<p class="muted">Could not reach the food database just now. Check your internet connection or enter the packet values manually.</p>';}
+   finally{lookupButton.disabled=false;lookupButton.textContent="Search database";}
+  };
   document.getElementById("calculateFood").onclick=()=>{
    const grams=Number(document.getElementById("foodGrams").value);
    const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
