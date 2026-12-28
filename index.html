@@ -92,6 +92,20 @@ label,.muted,.card small{color:#b8b8c0}
 .custom-builder-row .custom-remove{grid-column:1/-1;justify-self:end;padding:5px 9px;font-size:11px}
 .custom-builder-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .custom-builder-add input{width:100%;min-width:0}
+.library-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.library-toolbar button{flex:1;min-width:130px}
+.library-chip{background:#242429;border:1px solid #45454d;color:#ffd1e8;border-radius:20px;padding:8px 12px;font-size:12px}
+.library-chip.active{background:#3a1028;border-color:#ff2d9a;color:#fff}
+.library-card{background:#202024;border:1px solid #38383e;border-radius:12px;padding:12px;margin:10px 0}
+.library-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.library-card-top strong{font-size:15px;line-height:1.35;min-width:0}
+.library-visual{height:112px;border-radius:10px;background:linear-gradient(135deg,#100a0e,#291020);display:flex;align-items:center;justify-content:center;margin:10px 0;overflow:hidden}
+.library-visual svg{height:100px;width:100%;max-width:230px}
+.library-fav{background:#242429;border:1px solid #45454d;color:#ff8bc5;border-radius:9px;padding:7px 10px;white-space:nowrap}
+.library-fav.active{background:#3a1028;border-color:#ff2d9a;color:#ff5db0}
+.library-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.library-card-actions button{flex:1;min-width:120px}
+.library-empty{padding:14px;color:#b8b8c0;text-align:center}
 .custom-workout-card{background:#171719;border:1px solid #38383e;border-radius:13px;padding:13px;margin:10px 0}
 .custom-workout-card h3{color:#fff;margin:0}
 .custom-workout-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -682,42 +696,49 @@ function render(){
    data.activeCustomWorkout={name:w.name,items};save();page="gym";render();
   });
  }
+
  if(page==="library"){
-  const categories=["Legs","Glutes","Back","Chest","Shoulders and arms","Core","Calves","Kettlebells and dumbbells","Dumbbell exercises","Bodyweight exercises","Sled and conditioning","Cardio and warm-ups","Abs and core","Nautilus machines"];
-  app.innerHTML=`
-  <p class="muted" style="margin:0 0 8px">Search by exercise, machine, brand or muscle group.</p>
-  <input id="exerciseSearch" type="search" placeholder="Search exercises or machines…" aria-label="Search exercises or machines" style="position:sticky;top:0;z-index:5;width:100%;padding:14px;border:2px solid #ff2d9a;border-radius:12px;font-size:16px;margin:0 0 16px;background:#202024;color:#f5f5f7">
-  <h2>Exercise library</h2>
-  <p id="searchCount" class="muted" aria-live="polite">Showing all exercises</p>
-  <p class="muted">Choose a section to see its exercises, instructions and logging options. Nautilus entries cover a broad range of machine types; exact models vary by club, so check the machine label and setup diagram at your gym.</p>
-  ${categories.map((category,index)=>{
-   const items=library.map((x,i)=>({x,i})).filter(item=>item.x[1]===category);
-   if(!items.length)return "";
-   return `<details class="panel" ${index===0?"open":""} style="margin-bottom:10px">
-    <summary style="font-weight:bold;cursor:pointer;padding:4px 0;color:#ff2d9a">${category} <span class="muted">(${items.length})</span></summary>
-    <div style="padding-top:10px">${items.map(({x,i})=>`<div class="exercise" data-exercise-card data-search-text="${esc((x[0]+" "+x[1]+" "+x[2]).toLowerCase())}"><strong>${esc(x[0])}</strong><br><span class="tag">${esc(x[1])}</span><p style="font-size:13px;line-height:1.55">${esc(x[2])}</p><p class="muted">Best recorded weight: ${esc(personalBest(x[0]))}</p><button class="primary" data-library-log="${i}">Log this exercise</button></div>`).join("")}</div>
-   </details>`;
-  }).join("")}
-  <h2>Recent exercise records</h2>
-  ${box("Your training log",data.exerciseLogs.slice().reverse().slice(0,30).map(x=>`<div class="entry"><strong>${esc(x.name)}</strong><br><span class="muted">${esc(x.date)} · ${esc(x.weight)}kg · ${esc(x.sets)} sets × ${esc(x.reps)} reps</span></div>`).join("")||"<p class='muted'>No exercise records yet. Use Log this exercise to start.</p>")}`;
-  app.querySelectorAll("[data-library-log]").forEach(b=>b.onclick=()=>logExercise(library[Number(b.dataset.libraryLog)][0]));
-  const search=document.getElementById("exerciseSearch");
-  search.oninput=()=>{
-   const q=search.value.trim().toLowerCase();let shown=0;
-   app.querySelectorAll("details.panel").forEach(section=>{
-    let sectionShown=0;
-    section.querySelectorAll("[data-exercise-card]").forEach(card=>{
-     const match=!q||card.dataset.searchText.includes(q);
-     card.hidden=!match;if(match)sectionShown++;
-    });
-    section.hidden=sectionShown===0;section.querySelector("summary").style.display=sectionShown?"":"none";
-    if(q&&sectionShown)section.open=true;
-    shown+=sectionShown;
-   });
-   document.getElementById("searchCount").textContent=q?`${shown} matching exercise${shown===1?"":"s"}`:"Showing all exercises";
+  const categories=["All","Legs","Glutes","Back","Chest","Shoulders and arms","Core","Calves","Kettlebells and dumbbells","Dumbbell exercises","Bodyweight exercises","Sled and conditioning","Cardio and warm-ups","Abs and core","Nautilus machines"];
+  let selectedCategory="All",favouritesOnly=false;
+  const muscleVisual=(category)=>{
+   const lower=["Legs","Glutes","Calves"].includes(category);
+   const upper=["Back","Chest","Shoulders and arms"].includes(category);
+   const core=["Core","Abs and core"].includes(category);
+   const label=lower?"LOWER BODY":upper?"UPPER BODY":core?"CORE":category==="Cardio and warm-ups"||category==="Sled and conditioning"?"FULL BODY":"MOVEMENT";
+   const marks=lower?'<path d="M75 70 Q65 90 68 112 L82 112 Q88 90 88 70Z M92 70 Q100 90 98 112 L112 112 Q115 90 105 70Z"/>':upper?'<path d="M62 31 Q75 22 88 31 L98 47 L89 62 L75 56 L61 62 L52 47Z"/>':core?'<rect x="72" y="43" width="28" height="38" rx="8"/>':'<path d="M58 35 Q75 25 92 35 L106 65 L94 78 L75 68 L56 78 L44 65Z M67 78 L83 78 L88 112 L76 116 L62 112Z"/>';
+   return `<div class="library-visual" aria-label="${label} muscle group illustration"><svg viewBox="0 0 150 125" role="img" aria-label="${label} highlighted in pink"><g fill="#777780" opacity=".9"><circle cx="75" cy="16" r="11"/><path d="M60 31 Q75 25 90 31 L103 62 L94 77 L87 70 L88 112 L77 119 L72 119 L62 112 L63 70 L56 77 L47 62Z"/></g><g fill="#ff2d9a" stroke="#ff8bc5" stroke-width="1.5">${marks}</g><text x="75" y="124" fill="#ffd1e8" font-size="7" text-anchor="middle" letter-spacing="1">${label}</text></svg></div>`;
   };
+  const renderCards=()=>{
+   const q=(document.getElementById("exerciseSearch")?.value||"").trim().toLowerCase();
+   const filtered=library.map((x,i)=>({x,i})).filter(({x,i})=>(selectedCategory==="All"||x[1]===selectedCategory)&&(!favouritesOnly||data.favorites.includes(i))&&(!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)));
+   document.getElementById("searchCount").textContent=`${filtered.length} exercise${filtered.length===1?"":"s"} found`;
+   document.getElementById("exerciseResults").innerHTML=filtered.length?filtered.map(({x,i})=>`<article class="library-card">
+    <div class="library-card-top"><strong>${esc(x[0])}</strong><button class="library-fav ${data.favorites.includes(i)?"active":""}" data-lib-fav="${i}" aria-pressed="${data.favorites.includes(i)}">${data.favorites.includes(i)?"♥ Saved":"♡ Save"}</button></div>
+    ${muscleVisual(x[1])}
+    <span class="tag">${esc(x[1])}</span>
+    <p style="font-size:13px;line-height:1.5">${esc(x[2])}</p>
+    <p class="muted">Personal best: ${esc(personalBest(x[0]))}</p>
+    <div class="library-card-actions"><button class="primary" data-lib-add="${i}">＋ Add to today's workout</button><button class="secondary" data-lib-log="${i}">Log exercise</button></div>
+   </article>`).join(""):"<div class='library-empty'>No exercises match. Try another search or category.</div>";
+   document.querySelectorAll("[data-lib-fav]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.libFav);data.favorites=data.favorites.includes(i)?data.favorites.filter(v=>v!==i):[...data.favorites,i];save();renderCards();});
+   document.querySelectorAll("[data-lib-add]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.libAdd),x=library[i],items=getWorkoutItems(data.day);items.push({id:"lib"+Date.now()+i,name:x[0],sets:[{weight:"",reps:"10",done:false},{weight:"",reps:"10",done:false}],completed:false,extra:true});save();alert(x[0]+" added to "+plans[data.day].day+"'s workout.");});
+   document.querySelectorAll("[data-lib-log]").forEach(b=>b.onclick=()=>logExercise(library[Number(b.dataset.libLog)][0]));
+  };
+  app.innerHTML=`<h2>Exercise Library</h2>
+   <p class="muted">Find exercises, see the main muscle group, save favourites and add movements to today's workout.</p>
+   <input id="exerciseSearch" type="search" placeholder="Search exercise, muscle or machine…" aria-label="Search exercises" style="width:100%;padding:14px;border:2px solid #ff2d9a;border-radius:12px;font-size:16px;margin:4px 0 10px">
+   <div class="library-toolbar"><button class="library-fav ${favouritesOnly?"active":""}" id="libraryFavourites">${favouritesOnly?"♥ Showing saved":"♡ Show favourites"}</button></div>
+   <div class="library-toolbar" id="categoryFilters">${categories.map(c=>`<button class="library-chip ${selectedCategory===c?"active":""}" data-lib-category="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+   <p id="searchCount" class="library-count"></p>
+   <div id="exerciseResults"></div>
+   <h2>Recent exercise records</h2>
+   ${box("Your training log",data.exerciseLogs.slice().reverse().slice(0,30).map(x=>`<div class="entry"><strong>${esc(x.name)}</strong><br><span class="muted">${esc(x.date)} · ${esc(x.weight)}kg · ${esc(x.sets)} sets × ${esc(x.reps)} reps</span></div>`).join("")||"<p class='muted'>No exercise records yet.</p>")}`;
+  document.getElementById("exerciseSearch").oninput=renderCards;
+  document.getElementById("libraryFavourites").onclick=()=>{favouritesOnly=!favouritesOnly;document.getElementById("libraryFavourites").classList.toggle("active",favouritesOnly);document.getElementById("libraryFavourites").textContent=favouritesOnly?"♥ Showing saved":"♡ Show favourites";renderCards();};
+  app.querySelectorAll("[data-lib-category]").forEach(b=>b.onclick=()=>{selectedCategory=b.dataset.libCategory;app.querySelectorAll("[data-lib-category]").forEach(x=>x.classList.toggle("active",x===b));renderCards();});
+  renderCards();
  }
- if(page==="food"){
+  if(page==="food"){
   const t=totals();
   app.innerHTML=`<h2>Food diary</h2>
   <div class="cards"><div class="card"><small>CALORIES</small><strong>${t.cal}</strong><small>Target ${data.calTarget}</small></div><div class="card"><small>PROTEIN</small><strong>${t.protein}g</strong><small>Target ${data.proteinTarget}g</small></div></div>
