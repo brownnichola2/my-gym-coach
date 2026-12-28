@@ -67,13 +67,17 @@ label,.muted,.card small{color:#b8b8c0}
 .quick-template{background:#242429;border:1px solid #45454d;border-radius:10px;color:#ffd1e8;padding:11px 9px;text-align:left;font-size:13px}
 .quick-template strong{display:block;color:#fff;margin-bottom:3px}
 .quick-template small{color:#b8b8c0}
-.custom-builder-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;background:#202024;border:1px solid #38383e;border-radius:10px;margin:8px 0}
+.custom-builder-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;padding:13px;background:#202024;border:1px solid #38383e;border-radius:12px;margin:10px 0;min-width:0}
 .custom-builder-row.dragging{opacity:.45;border-color:#ff2d9a}
-.custom-order-controls{display:flex;flex-direction:column;gap:4px}
-.custom-order-controls button{padding:3px 7px;min-width:27px;font-size:12px}
-.custom-drag-handle{color:#ff8bc5;font-size:20px;cursor:grab;touch-action:none}
-.custom-builder-main{min-width:0}
-.custom-builder-main strong{display:block;overflow-wrap:anywhere;margin-bottom:7px}
+.custom-order-controls{display:flex;flex-direction:row;align-items:center;gap:7px;justify-content:flex-end}
+.custom-order-controls button{padding:5px 11px;min-width:38px;font-size:14px}
+.custom-drag-handle{color:#ff8bc5;font-size:18px;cursor:grab;touch-action:none;order:-1;margin-right:auto}
+.custom-builder-main{min-width:0;width:100%}
+.custom-builder-main strong{display:block;overflow-wrap:break-word;word-break:normal;white-space:normal;margin-bottom:10px;font-size:15px;line-height:1.35}
+.custom-builder-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.custom-builder-controls label{display:flex;align-items:center;gap:7px;font-size:12px}
+.custom-builder-controls input{width:72px;min-width:0;padding:9px;text-align:center}
+.custom-builder-row .custom-remove{justify-self:end;padding:7px 12px;font-size:12px}
 .custom-builder-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .custom-builder-controls input{width:58px;padding:7px 4px;text-align:center}
 .custom-builder-controls button{padding:7px 10px}
@@ -598,9 +602,9 @@ function render(){
   const builder=document.getElementById("customBuilderList");
   const drawBuilder=()=>{
    builder.innerHTML=builderItems.length?builderItems.map((it,i)=>`<div class="custom-builder-row" draggable="true" data-builder-row="${i}">
-    <div class="custom-order-controls"><button class="secondary" data-move-up="${i}" ${i===0?"disabled":""} aria-label="Move ${esc(it.name)} up">↑</button><span class="custom-drag-handle" aria-hidden="true">⠿</span><button class="secondary" data-move-down="${i}" ${i===builderItems.length-1?"disabled":""} aria-label="Move ${esc(it.name)} down">↓</button></div>
     <div class="custom-builder-main"><strong>${esc(it.name)}</strong><div class="custom-builder-controls"><label style="margin:0">Sets <input type="number" min="1" max="20" value="${it.sets}" data-custom-sets="${i}"></label><label style="margin:0">Reps <input type="number" min="1" max="100" value="${it.reps}" data-custom-reps="${i}"></label></div></div>
-    <button class="secondary custom-remove" data-custom-remove="${i}">Remove</button>
+    <div class="custom-order-controls"><span class="custom-drag-handle" aria-hidden="true">⠿</span><button class="secondary" data-move-up="${i}" ${i===0?"disabled":""} aria-label="Move ${esc(it.name)} up">↑</button><button class="secondary" data-move-down="${i}" ${i===builderItems.length-1?"disabled":""} aria-label="Move ${esc(it.name)} down">↓</button></div>
+    <button class="secondary custom-remove" data-custom-remove="${i}">Remove exercise</button>
    </div>`).join(""):"<p class='muted'>Your chosen exercises will appear here.</p>";
    builder.querySelectorAll("[data-custom-sets]").forEach(el=>el.onchange=()=>builderItems[Number(el.dataset.customSets)].sets=Math.max(1,Number(el.value)||1));
    builder.querySelectorAll("[data-custom-reps]").forEach(el=>el.onchange=()=>builderItems[Number(el.dataset.customReps)].reps=Math.max(1,Number(el.value)||1));
