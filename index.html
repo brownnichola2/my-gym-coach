@@ -287,19 +287,38 @@ function render(){
  if(page==="library"){
   const categories=["Legs","Glutes","Back","Chest","Shoulders and arms","Core","Calves","Kettlebells and dumbbells","Sled and conditioning","Cardio and warm-ups","Nautilus machines"];
   app.innerHTML=`<h2>Exercise library</h2>
+  <p class="muted">Search by exercise, machine, brand or muscle group.</p>
+  <input id="exerciseSearch" type="search" placeholder="Search exercises or machines…" aria-label="Search exercises or machines" style="width:100%;padding:14px;border:1px solid #d5dce3;border-radius:12px;font-size:16px;margin:8px 0 16px">
+  <p id="searchCount" class="muted" aria-live="polite">Showing all exercises</p>
   <p class="muted">Choose a section to see its exercises, instructions and logging options. Nautilus entries cover a broad range of machine types; exact models vary by club, so check the machine label and setup diagram at your gym.</p>
   ${categories.map((category,index)=>{
    const items=library.map((x,i)=>({x,i})).filter(item=>item.x[1]===category);
    if(!items.length)return "";
    return `<details class="panel" ${index===0?"open":""} style="margin-bottom:10px">
     <summary style="font-weight:bold;cursor:pointer;padding:4px 0;color:#1766a4">${category} <span class="muted">(${items.length})</span></summary>
-    <div style="padding-top:10px">${items.map(({x,i})=>`<div class="exercise"><strong>${esc(x[0])}</strong><br><span class="tag">${esc(x[1])}</span><p style="font-size:13px;line-height:1.55">${esc(x[2])}</p><p class="muted">Best recorded weight: ${esc(personalBest(x[0]))}</p><button class="primary" data-library-log="${i}">Log this exercise</button></div>`).join("")}</div>
+    <div style="padding-top:10px">${items.map(({x,i})=>`<div class="exercise" data-exercise-card data-search-text="${esc((x[0]+" "+x[1]+" "+x[2]).toLowerCase())}"><strong>${esc(x[0])}</strong><br><span class="tag">${esc(x[1])}</span><p style="font-size:13px;line-height:1.55">${esc(x[2])}</p><p class="muted">Best recorded weight: ${esc(personalBest(x[0]))}</p><button class="primary" data-library-log="${i}">Log this exercise</button></div>`).join("")}</div>
    </details>`;
   }).join("")}
   <h2>Recent exercise records</h2>
   ${box("Your training log",data.exerciseLogs.slice().reverse().slice(0,30).map(x=>`<div class="entry"><strong>${esc(x.name)}</strong><br><span class="muted">${esc(x.date)} · ${esc(x.weight)}kg · ${esc(x.sets)} sets × ${esc(x.reps)} reps</span></div>`).join("")||"<p class='muted'>No exercise records yet. Use Log this exercise to start.</p>")}`;
   app.querySelectorAll("[data-library-log]").forEach(b=>b.onclick=()=>logExercise(library[Number(b.dataset.libraryLog)][0]));
+  const search=document.getElementById("exerciseSearch");
+  search.oninput=()=>{
+   const q=search.value.trim().toLowerCase();let shown=0;
+   app.querySelectorAll("details.panel").forEach(section=>{
+    let sectionShown=0;
+    section.querySelectorAll("[data-exercise-card]").forEach(card=>{
+     const match=!q||card.dataset.searchText.includes(q);
+     card.hidden=!match;if(match)sectionShown++;
+    });
+    section.hidden=sectionShown===0;section.querySelector("summary").style.display=sectionShown?"":"none";
+    if(q&&sectionShown)section.open=true;
+    shown+=sectionShown;
+   });
+   document.getElementById("searchCount").textContent=q?`${shown} matching exercise${shown===1?"":"s"}`:"Showing all exercises";
+  };
  }
+}
  if(page==="food"){
   const t=totals();
   app.innerHTML=`<h2>Food diary</h2>
