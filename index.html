@@ -3,50 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="theme-color" content="#142b45">
+<meta name="theme-color" content="#080808">
 <title>My Gym Coach</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f3f5f8;color:#1c2938;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
-header{background:#142b45;color:white;padding:25px 19px 22px;border-radius:0 0 23px 23px}
-header small{letter-spacing:2px;font-weight:bold;color:#a9c5df}
+body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header{background:#080808;color:white;padding:25px 19px 22px;border-radius:0 0 23px 23px}
+header small{letter-spacing:2px;font-weight:bold;color:#ff8bc5}
 header h1{font-size:27px;margin:13px 0 5px}
-header p{color:#c5d4e2;font-size:13px;margin:0}
+header p{color:#e7d5df;font-size:13px;margin:0}
 main{padding:16px;max-width:650px;margin:auto;padding-bottom:100px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
-.card,.panel{background:white;border-radius:15px;padding:15px;box-shadow:0 2px 8px #142b4510;margin-bottom:12px}
-.card small,.muted{color:#748296;font-size:12px}
+.card,.panel{background:white;border-radius:15px;padding:15px;box-shadow:0 2px 8px #ff2d9a18;margin-bottom:12px}
+.card small,.muted{color:#a6a6ae;font-size:12px}
 .card strong{display:block;font-size:23px;margin-top:6px}
 h2{font-size:19px;margin:21px 0 12px}
 h3{font-size:15px;margin:0 0 10px}
 button{font:inherit;cursor:pointer}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e1e6ed;display:flex;justify-content:space-around;padding:9px 2px calc(9px + env(safe-area-inset-bottom));z-index:5}
-nav button{border:0;background:none;color:#758195;font-size:10px;display:flex;flex-direction:column;gap:4px;align-items:center;flex:1;padding:3px 0}
-nav button.active{color:#1766a4;font-weight:bold}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #33333a;display:flex;justify-content:space-around;padding:9px 2px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:#a6a6ae;font-size:10px;display:flex;flex-direction:column;gap:4px;align-items:center;flex:1;padding:3px 0}
+nav button.active{color:#ff2d9a;font-weight:bold}
 nav span{font-size:19px}
-button.primary{background:#1766a4;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:bold}
-button.secondary{background:#edf3f8;border:1px solid #dce5ed;border-radius:9px;padding:9px;color:#24415d}
+button.primary{background:#ff2d9a;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:bold}
+button.secondary{background:#242429;border:1px solid #45454d;border-radius:9px;padding:9px;color:#ffd1e8}
 button:disabled{opacity:.5}
-input,select{padding:11px;border:1px solid #d9e1e9;border-radius:9px;font:inherit;max-width:100%;background:white;color:#1c2938}
+input,select{padding:11px;border:1px solid #3b3b42;border-radius:9px;font:inherit;max-width:100%;background:white;color:#f5f5f7}
 input[type=number]{width:100%}
-label{display:block;font-size:12px;color:#65758a;margin:9px 0 5px}
+label{display:block;font-size:12px;color:#b8b8c0;margin:9px 0 5px}
 .row{display:flex;gap:9px;align-items:center}
 .row>*{flex:1;min-width:0}
-.exercise{padding:12px 0;border-bottom:1px solid #edf0f4}
+.exercise{padding:12px 0;border-bottom:1px solid #303036}
 .exercise:last-child{border:0}
 .exercise strong{font-size:14px}
-.exercise small{display:block;color:#758195;margin-top:4px}
+.exercise small{display:block;color:#a6a6ae;margin-top:4px}
 .exercise input{width:75px;padding:8px}
-.exercise input[type=checkbox]{width:20px;height:20px;accent-color:#1766a4}
-.day{width:100%;text-align:left;border:1px solid #e0e6ed;background:white;border-radius:12px;padding:13px;margin-bottom:8px}
-.day.selected{border:2px solid #1766a4}
-.progress{height:9px;background:#e7edf2;border-radius:10px;overflow:hidden;margin:9px 0}
+.exercise input[type=checkbox]{width:20px;height:20px;accent-color:#ff2d9a}
+.day{width:100%;text-align:left;border:1px solid #303036;background:white;border-radius:12px;padding:13px;margin-bottom:8px}
+.day.selected{border:2px solid #ff2d9a}
+.progress{height:9px;background:#242429;border-radius:10px;overflow:hidden;margin:9px 0}
 .progress div{height:100%;background:#26956a;width:0}
-.entry{padding:10px 0;border-bottom:1px solid #edf0f4;font-size:14px}
-.notice{background:#edf4fa;border-radius:11px;padding:12px;color:#34536f;font-size:12px;line-height:1.5}
-.timer{font-size:42px;font-weight:bold;text-align:center;padding:12px;color:#142b45}
+.entry{padding:10px 0;border-bottom:1px solid #303036;font-size:14px}
+.notice{background:#242429;border-radius:11px;padding:12px;color:#333333;font-size:12px;line-height:1.5}
+.timer{font-size:42px;font-weight:bold;text-align:center;padding:12px;color:#080808}
 .smallbtn{padding:7px 9px;font-size:12px}
-.tag{display:inline-block;background:#edf3f8;color:#34536f;border-radius:20px;padding:4px 8px;font-size:11px}
+.tag{display:inline-block;background:#242429;color:#333333;border-radius:20px;padding:4px 8px;font-size:11px}
+
+/* Black and hot-pink premium theme */
+body{background:#080808;color:#f5f5f7}
+header{background:linear-gradient(135deg,#050505 0%,#190811 100%);border-bottom:1px solid #ff2d9a55}
+.card,.panel{background:#171719;border:1px solid #38383e;box-shadow:0 5px 18px #0009}
+nav{background:#09090b;border-top:1px solid #38383e}
+nav button.active{color:#ff2d9a}
+button.primary{background:#ff2d9a;color:#fff}
+button.secondary{background:#242429;border-color:#45454d;color:#ffd1e8}
+input,select{background:#202024;color:#f5f5f7;border-color:#45454d}
+label,.muted,.card small{color:#b8b8c0}
+.exercise{border-color:#303036}
+.exercise small{color:#a6a6ae}
+.exercise input[type=checkbox]{accent-color:#ff2d9a}
 </style>
 </head>
 <body>
@@ -371,7 +385,7 @@ function render(){
   const categories=["Legs","Glutes","Back","Chest","Shoulders and arms","Core","Calves","Kettlebells and dumbbells","Dumbbell exercises","Bodyweight exercises","Sled and conditioning","Cardio and warm-ups","Abs and core","Nautilus machines"];
   app.innerHTML=`
   <p class="muted" style="margin:0 0 8px">Search by exercise, machine, brand or muscle group.</p>
-  <input id="exerciseSearch" type="search" placeholder="Search exercises or machines…" aria-label="Search exercises or machines" style="position:sticky;top:0;z-index:5;width:100%;padding:14px;border:2px solid #1766a4;border-radius:12px;font-size:16px;margin:0 0 16px;background:white">
+  <input id="exerciseSearch" type="search" placeholder="Search exercises or machines…" aria-label="Search exercises or machines" style="position:sticky;top:0;z-index:5;width:100%;padding:14px;border:2px solid #ff2d9a;border-radius:12px;font-size:16px;margin:0 0 16px;background:white">
   <h2>Exercise library</h2>
   <p id="searchCount" class="muted" aria-live="polite">Showing all exercises</p>
   <p class="muted">Choose a section to see its exercises, instructions and logging options. Nautilus entries cover a broad range of machine types; exact models vary by club, so check the machine label and setup diagram at your gym.</p>
@@ -379,7 +393,7 @@ function render(){
    const items=library.map((x,i)=>({x,i})).filter(item=>item.x[1]===category);
    if(!items.length)return "";
    return `<details class="panel" ${index===0?"open":""} style="margin-bottom:10px">
-    <summary style="font-weight:bold;cursor:pointer;padding:4px 0;color:#1766a4">${category} <span class="muted">(${items.length})</span></summary>
+    <summary style="font-weight:bold;cursor:pointer;padding:4px 0;color:#ff2d9a">${category} <span class="muted">(${items.length})</span></summary>
     <div style="padding-top:10px">${items.map(({x,i})=>`<div class="exercise" data-exercise-card data-search-text="${esc((x[0]+" "+x[1]+" "+x[2]).toLowerCase())}"><strong>${esc(x[0])}</strong><br><span class="tag">${esc(x[1])}</span><p style="font-size:13px;line-height:1.55">${esc(x[2])}</p><p class="muted">Best recorded weight: ${esc(personalBest(x[0]))}</p><button class="primary" data-library-log="${i}">Log this exercise</button></div>`).join("")}</div>
    </details>`;
   }).join("")}
