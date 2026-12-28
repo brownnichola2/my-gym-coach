@@ -218,9 +218,17 @@ function render(){
   document.getElementById("stopTimer").onclick=()=>{stopTimer();document.getElementById("timer").textContent="Timer stopped";};
  }
  if(page==="library"){
+  const categories=["Legs","Glutes","Back","Chest","Core","Calves"];
   app.innerHTML=`<h2>Exercise library</h2>
-  <p class="muted">Simple technique reminders for the movements in your programme. These are text guides, not medical or physiotherapy advice.</p>
-  ${library.map((x,i)=>box(esc(x[0]),`<span class="tag">${esc(x[1])}</span><p style="font-size:13px;line-height:1.55">${esc(x[2])}</p><p class="muted">Best recorded weight: ${esc(personalBest(x[0]))}</p><button class="primary" data-library-log="${i}">Log this exercise</button>`)).join("")}
+  <p class="muted">Choose a section to see its exercises, instructions and logging options.</p>
+  ${categories.map((category,index)=>{
+   const items=library.map((x,i)=>({x,i})).filter(item=>item.x[1]===category);
+   if(!items.length)return "";
+   return `<details class="panel" ${index===0?"open":""} style="margin-bottom:10px">
+    <summary style="font-weight:bold;cursor:pointer;padding:4px 0;color:#1766a4">${category} <span class="muted">(${items.length})</span></summary>
+    <div style="padding-top:10px">${items.map(({x,i})=>`<div class="exercise"><strong>${esc(x[0])}</strong><br><span class="tag">${esc(x[1])}</span><p style="font-size:13px;line-height:1.55">${esc(x[2])}</p><p class="muted">Best recorded weight: ${esc(personalBest(x[0]))}</p><button class="primary" data-library-log="${i}">Log this exercise</button></div>`).join("")}</div>
+   </details>`;
+  }).join("")}
   <h2>Recent exercise records</h2>
   ${box("Your training log",data.exerciseLogs.slice().reverse().slice(0,30).map(x=>`<div class="entry"><strong>${esc(x.name)}</strong><br><span class="muted">${esc(x.date)} · ${esc(x.weight)}kg · ${esc(x.sets)} sets × ${esc(x.reps)} reps</span></div>`).join("")||"<p class='muted'>No exercise records yet. Use Log this exercise to start.</p>")}`;
   app.querySelectorAll("[data-library-log]").forEach(b=>b.onclick=()=>logExercise(library[Number(b.dataset.libraryLog)][0]));
