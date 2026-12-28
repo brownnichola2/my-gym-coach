@@ -196,7 +196,7 @@ label,.muted,.card small{color:#b8b8c0}
 "use strict";
 const KEY="myGymCoach_v1";
 const initial={
- weight:78.5,calTarget:1665,proteinTarget:102,stepTarget:10000,
+ weight:78.5,calTarget:1665,proteinTarget:102,fibreTarget:27,carbsTarget:223,fatTarget:41,stepTarget:10000,
  day:0,done:{},weights:{},food:[],weighins:[],steps:0,water:0,
  workouts:[],measurements:[],exerciseLogs:[],favorites:[],customWorkouts:[],healthLogs:[],mealPlans:[],goals:[],progressPhotos:[],sleepHours:0,energyLevel:"",moodLevel:""
 };
@@ -402,7 +402,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){ale
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function date(){return new Date().toLocaleDateString("en-GB");}
 function todayFood(){return data.food.filter(x=>x.date===date());}
-function totals(){return todayFood().reduce((a,x)=>({cal:a.cal+(Number(x.cal)||0),protein:a.protein+(Number(x.protein)||0)}),{cal:0,protein:0});}
+function totals(){return todayFood().reduce((a,x)=>({cal:a.cal+(Number(x.cal)||0),protein:a.protein+(Number(x.protein)||0),fibre:a.fibre+(Number(x.fibre)||0),carbs:a.carbs+(Number(x.carbs)||0),fat:a.fat+(Number(x.fat)||0)}),{cal:0,protein:0,fibre:0,carbs:0,fat:0});}
 function setPage(p){
  page=p;
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
@@ -555,7 +555,10 @@ function render(){
   <div class="cards">
   <div class="card tap-card" role="button" tabindex="0" data-go="progress" aria-label="Open weight progress"><small>STARTING / CURRENT WEIGHT</small><strong>${esc(data.weight)} kg</strong><span class="card-hint">Tap to view progress ↗</span></div>
   <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open food diary"><small>CALORIES TODAY</small><strong>${t.cal} / ${data.calTarget}</strong><span class="card-hint">Tap to log food ↗</span></div>
-  <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open food diary"><small>PROTEIN TODAY</small><strong>${t.protein} / ${data.proteinTarget}g</strong><span class="card-hint">Tap to view protein ↗</span></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open protein diary"><small>PROTEIN</small><strong>${t.protein} / ${data.proteinTarget}g</strong><span class="card-hint">${Math.max(0,data.proteinTarget-t.protein)}g remaining</span></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open fibre diary"><small>FIBRE</small><strong>${t.fibre} / ${data.fibreTarget}g</strong><span class="card-hint">${Math.max(0,data.fibreTarget-t.fibre)}g remaining</span></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open carbohydrate diary"><small>CARBS</small><strong>${t.carbs} / ${data.carbsTarget}g</strong><span class="card-hint">${Math.max(0,data.carbsTarget-t.carbs)}g remaining</span></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open fat diary"><small>FAT</small><strong>${t.fat} / ${data.fatTarget}g</strong><span class="card-hint">${Math.max(0,data.fatTarget-t.fat)}g remaining</span></div>
   <div class="card tap-card" role="button" tabindex="0" data-go="progress" aria-label="Open steps and progress"><small>DAILY STEPS</small><strong>${Number(data.steps).toLocaleString()} / ${Number(data.stepTarget).toLocaleString()}</strong><span class="card-hint">Tap to update steps ↗</span></div>
   </div>
   <h2>Today's training</h2>
@@ -909,20 +912,33 @@ function render(){
   if(page==="food"){
   const t=totals();
   app.innerHTML=`<h2>Food diary</h2>
-  <div class="cards"><div class="card"><small>CALORIES</small><strong>${t.cal}</strong><small>Target ${data.calTarget}</small></div><div class="card"><small>PROTEIN</small><strong>${t.protein}g</strong><small>Target ${data.proteinTarget}g</small></div></div>
+  <div class="cards">
+   <div class="card"><small>CALORIES</small><strong>${t.cal} / ${data.calTarget}</strong><small>${Math.max(0,data.calTarget-t.cal)} kcal remaining</small></div>
+   <div class="card"><small>PROTEIN</small><strong>${t.protein} / ${data.proteinTarget}g</strong><small>${Math.max(0,data.proteinTarget-t.protein)}g remaining</small></div>
+   <div class="card"><small>FIBRE</small><strong>${t.fibre} / ${data.fibreTarget}g</strong><small>${Math.max(0,data.fibreTarget-t.fibre)}g remaining</small></div>
+   <div class="card"><small>CARBS</small><strong>${t.carbs} / ${data.carbsTarget}g</strong><small>${Math.max(0,data.carbsTarget-t.carbs)}g remaining</small></div>
+   <div class="card"><small>FAT</small><strong>${t.fat} / ${data.fatTarget}g</strong><small>${Math.max(0,data.fatTarget-t.fat)}g remaining</small></div>
+  </div>
   ${box("Add a meal",`<form id="foodForm">
   <label>Meal or food</label><input id="meal" required placeholder="e.g. Eggs on toast" style="width:100%">
   <div class="row"><div><label>Calories</label><input id="cal" type="number" min="0" required></div><div><label>Protein (g)</label><input id="protein" type="number" min="0" required></div></div>
-  <button class="primary" style="margin-top:13px;width:100%">Add food</button></form>`)}
+  <div class="row"><div><label>Fibre (g)</label><input id="fibre" type="number" min="0" step="0.1" value="0"></div><div><label>Carbs (g)</label><input id="carbs" type="number" min="0" step="0.1" value="0"></div><div><label>Fat (g)</label><input id="fat" type="number" min="0" step="0.1" value="0"></div></div>
+  <label class="secondary" style="display:block;text-align:center;padding:12px;border-radius:10px;margin-top:10px">📷 Add meal photo<input id="mealPhoto" type="file" accept="image/*" capture="environment" style="display:none"></label><div id="mealPhotoPreview"></div>
+  <p class="muted">Photo logging helps you record the meal. Enter or confirm the nutrition values yourself; this version does not automatically identify food from a photo.</p>
+  <button class="primary" style="margin-top:13px;width:100%">Save meal and nutrition</button></form>`)}
   <h2>Today's entries</h2>
-  ${box("Food logged",todayFood().map(x=>`<div class="entry"><strong>${esc(x.meal)}</strong><br><span class="muted">${esc(x.cal)} kcal · ${esc(x.protein)}g protein</span> <button class="secondary smallbtn" data-remove="${data.food.indexOf(x)}">Remove</button></div>`).join("")||"<p class='muted'>Nothing logged yet.</p>")}`;
+  ${box("Food logged",todayFood().map(x=>`<div class="entry">${x.photo?`<img src="${x.photo}" alt="Meal photo" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:8px">`:""}<strong>${esc(x.meal)}</strong><br><span class="muted">${esc(x.cal)} kcal · ${esc(x.protein)}g protein · ${Number(x.fibre)||0}g fibre · ${Number(x.carbs)||0}g carbs · ${Number(x.fat)||0}g fat</span> <button class="secondary smallbtn" data-remove="${data.food.indexOf(x)}">Remove</button></div>`).join("")||"<p class='muted'>Nothing logged yet.</p>")}`;
+  let mealPhotoData="";
+  const photoInput=document.getElementById("mealPhoto");
+  photoInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),scale=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);mealPhotoData=c.toDataURL("image/jpeg",.65);document.getElementById("mealPhotoPreview").innerHTML=`<img src="${mealPhotoData}" alt="Meal preview" style="width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px">`;};img.src=reader.result;};reader.readAsDataURL(f);};
   document.getElementById("foodForm").onsubmit=e=>{
    e.preventDefault();
-   data.food.push({date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value)});
+   data.food.push({date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value),fibre:Number(document.getElementById("fibre").value)||0,carbs:Number(document.getElementById("carbs").value)||0,fat:Number(document.getElementById("fat").value)||0,photo:mealPhotoData});
    save();render();
   };
   app.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{data.food.splice(Number(b.dataset.remove),1);save();render();});
  }
+
  if(page==="progress"){
   app.innerHTML=`<h2>Your progress</h2>
   ${box("Log your weight",`<div class="row"><input id="newWeight" type="number" step=".1" placeholder="Weight in kg"><button class="primary" id="saveWeight">Save</button></div>`)}
