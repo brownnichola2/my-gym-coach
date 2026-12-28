@@ -589,9 +589,12 @@ function render(){
   const finishedSets=items.reduce((n,x)=>n+x.sets.filter(s=>s.done).length,0);
   const exerciseOptions=library.map((x,i)=>`<option value="${i}">${esc(x[0])} · ${esc(x[1])}</option>`).join("");
   const isRestDay=!customActive&&data.restDays.includes(data.day);
-  app.innerHTML=`<h2>Your weekly training</h2>
-  <div class="notice">Train on any day that suits you. Rest days are flexible. Start gently, use comfortable ranges and light resistance, and stop if an exercise causes pain, dizziness or unusual breathlessness.</div>
-  <div class="week-grid">${plans.map((x,i)=>`<button class="week-card ${i===data.day?"selected":""}" data-day="${i}"><strong>${x.day.slice(0,3)}</strong><span>${data.restDays.includes(i)?"Rest":(data.gymPlans&&data.gymPlans[String(i)]&&data.gymPlans[String(i)].length?data.gymPlans[String(i)].length+" exercises":(x.items.length?x.items.length+" exercises":"Add workout"))}</span></button>`).join("")}</div>
+  const weekMonday=new Date();weekMonday.setHours(0,0,0,0);weekMonday.setDate(weekMonday.getDate()-((weekMonday.getDay()+6)%7));
+  const calendarDays=plans.map((x,i)=>{const d=new Date(weekMonday);d.setDate(weekMonday.getDate()+i);const stamp=d.toLocaleDateString("en-GB");const completed=(data.workouts||[]).some(w=>w.date===stamp);return {day:x.day,index:i,date:d.getDate(),stamp,completed,today:stamp===date(),rest:data.restDays.includes(i)};});
+  app.innerHTML=`<h2>Your weekly training calendar</h2>
+  <div class="notice">Your Monday–Sunday training week. Tap any day to open its workout. Completed sessions are marked automatically when you save them.</div>
+  <div class="week-grid">${calendarDays.map((d)=>`<button class="week-card ${d.index===data.day?"selected":""}" data-day="${d.index}" style="${d.today?"border-color:#ff2d9a;":""}"><strong>${d.day.slice(0,3)} ${d.date}</strong><span>${d.completed?"✓ Completed":d.rest?"Rest day":(data.gymPlans&&data.gymPlans[String(d.index)]&&data.gymPlans[String(d.index)].length?data.gymPlans[String(d.index)].length+" exercises":plans[d.index].items.length+" exercises")}</span></button>`).join("")}</div>
+  <p class="muted" style="font-size:12px">This week: ${calendarDays.filter(d=>d.completed).length} workout${calendarDays.filter(d=>d.completed).length===1?"":"s"} completed · ${calendarDays.filter(d=>d.rest).length} planned rest day${calendarDays.filter(d=>d.rest).length===1?"":"s"}</p>
   ${box(`<div class="gym-hero"><div><small>${p.day.toUpperCase()} WORKOUT</small><h2>${esc(isRestDay?"Recovery day":p.name)}</h2><p class="muted">${isRestDay?"Take a break or choose to train today.":"Your editable workout · Exercise cards with quick access to sets"}</p></div><div class="gym-stats"><span><b>${isRestDay?0:items.length}</b> exercises</span><span><b>${isRestDay?0:totalSets}</b> sets</span></div></div>
   <button class="primary" id="toggleRest" style="width:100%;margin:10px 0">${isRestDay?"＋ Make this a training day":"☾ Mark as rest day"}</button>
   ${isRestDay?`<p class="muted">This day is marked as rest. You can switch it back to a training day at any time.</p>`:`<button class="primary" id="startWorkout" style="width:100%;margin:4px 0 8px">▶ Start workout</button><button class="secondary" id="repeatLastWorkout" style="width:100%;margin:0 0 14px">↻ Repeat last saved workout</button>`}
@@ -928,8 +931,17 @@ function render(){
    <div class="card"><small>FAT</small><strong>${t.fat} / ${data.fatTarget}g</strong><small>${Math.max(0,data.fatTarget-t.fat)}g remaining</small></div>
   </div>
   ${box("Add a meal",`<form id="foodForm">
-  <label>Meal or food</label><input id="meal" required placeholder="e.g. Eggs on toast" style="width:100%">
-  <div class="row"><div><label>Calories</label><input id="cal" type="number" min="0" required></div><div><label>Protein (g)</label><input id="protein" type="number" min="0" required></div></div>
+  <label>Meal or food</label><input id="meal" required placeholder="e.g. Chicken breast" style="width:100%">
+  <div style="border:1px solid #49434b;border-radius:12px;padding:12px;margin:12px 0;background:#201d22">
+   <strong style="color:#ff8bc4">⚖️ Weighed food calculator</strong>
+   <p class="muted" style="font-size:12px">Enter the nutrition values shown per 100g on the packet or your chosen food reference. Choose whether that reference is for raw or cooked food, then enter the weight you actually ate.</p>
+   <div class="row"><div><label>Weight eaten (g)</label><input id="foodGrams" type="number" min="0.1" step="0.1" placeholder="e.g. 150"></div><div><label>Reference type</label><select id="foodState"><option value="raw">Raw</option><option value="cooked">Cooked</option><option value="as-sold">As sold / packaged</option></select></div></div>
+   <label>Nutrition per 100g of selected reference</label>
+   <div class="row"><div><label>Calories</label><input id="per100Cal" type="number" min="0" step="0.1" placeholder="kcal"></div><div><label>Protein (g)</label><input id="per100Protein" type="number" min="0" step="0.1" placeholder="g"></div></div>
+   <div class="row"><div><label>Fibre (g)</label><input id="per100Fibre" type="number" min="0" step="0.1" placeholder="g"></div><div><label>Carbs (g)</label><input id="per100Carbs" type="number" min="0" step="0.1" placeholder="g"></div><div><label>Fat (g)</label><input id="per100Fat" type="number" min="0" step="0.1" placeholder="g"></div></div>
+   <button type="button" class="secondary" id="calculateFood" style="width:100%">Calculate nutrition for my portion</button><p id="foodCalcMessage" class="muted" style="font-size:12px;margin-bottom:0">The calculator fills in the meal totals below. Raw and cooked values are kept distinct.</p>
+  </div>
+  <div class="row"><div><label>Total calories</label><input id="cal" type="number" min="0" step="0.1" required></div><div><label>Total protein (g)</label><input id="protein" type="number" min="0" step="0.1" required></div></div>
   <div class="row"><div><label>Fibre (g)</label><input id="fibre" type="number" min="0" step="0.1" value="0"></div><div><label>Carbs (g)</label><input id="carbs" type="number" min="0" step="0.1" value="0"></div><div><label>Fat (g)</label><input id="fat" type="number" min="0" step="0.1" value="0"></div></div>
   <label class="secondary" style="display:block;text-align:center;padding:12px;border-radius:10px;margin-top:10px">📷 Add meal photo<input id="mealPhoto" type="file" accept="image/*" capture="environment" style="display:none"></label><div id="mealPhotoPreview"></div>
   <p class="muted">Photo logging helps you record the meal. Enter or confirm the nutrition values yourself; this version does not automatically identify food from a photo.</p>
@@ -940,9 +952,23 @@ function render(){
   let mealPhotoData="";
   const photoInput=document.getElementById("mealPhoto");
   photoInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),scale=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);mealPhotoData=c.toDataURL("image/jpeg",.65);document.getElementById("mealPhotoPreview").innerHTML=`<img src="${mealPhotoData}" alt="Meal preview" style="width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px">`;};img.src=reader.result;};reader.readAsDataURL(f);};
+  document.getElementById("calculateFood").onclick=()=>{
+   const grams=Number(document.getElementById("foodGrams").value);
+   const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
+   const vals=ids.map(id=>document.getElementById(id).value.trim()===""?null:Number(document.getElementById(id).value));
+   if(!Number.isFinite(grams)||grams<=0||vals.some(v=>v===null||!Number.isFinite(v)||v<0)){alert("Enter a portion weight and all five valid nutrition values per 100g.");return;}
+   const factor=grams/100,rounded=v=>Math.round(v*factor*10)/10;
+   ["cal","protein","fibre","carbs","fat"].forEach((id,i)=>document.getElementById(id).value=rounded(vals[i]));
+   const stateLabel={raw:"raw",cooked:"cooked","as-sold":"as sold"}[document.getElementById("foodState").value];
+   document.getElementById("foodCalcMessage").textContent=`Calculated from ${grams}g using ${stateLabel} values per 100g. Check that your reference matches the food you weighed.`;
+  };
   document.getElementById("foodForm").onsubmit=e=>{
    e.preventDefault();
-   data.food.push({date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value),fibre:Number(document.getElementById("fibre").value)||0,carbs:Number(document.getElementById("carbs").value)||0,fat:Number(document.getElementById("fat").value)||0,photo:mealPhotoData});
+   const grams=Number(document.getElementById("foodGrams").value)||0;
+   const state=document.getElementById("foodState").value;
+   const entry={date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value),fibre:Number(document.getElementById("fibre").value)||0,carbs:Number(document.getElementById("carbs").value)||0,fat:Number(document.getElementById("fat").value)||0,photo:mealPhotoData};
+   if(grams>0){entry.grams=grams;entry.weightBasis=state;entry.calculationBasis="per-100g";}
+   data.food.push(entry);
    save();render();
   };
   app.querySelectorAll("[data-edit-food]").forEach(card=>{
