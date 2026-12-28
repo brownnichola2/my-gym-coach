@@ -20,7 +20,7 @@ main{padding:16px;max-width:650px;margin:auto;padding-bottom:100px}
 h2{font-size:19px;margin:21px 0 12px}
 h3{font-size:15px;margin:0 0 10px}
 button{font:inherit;cursor:pointer}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #33333a;display:flex;justify-content:space-around;padding:9px 2px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav{overflow-x:auto;gap:2px}nav button{min-width:48px;font-size:10px;padding:8px 4px}nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #33333a;display:flex;justify-content:space-around;padding:9px 2px calc(9px + env(safe-area-inset-bottom));z-index:5}
 nav button{border:0;background:none;color:#a6a6ae;font-size:10px;display:flex;flex-direction:column;gap:4px;align-items:center;flex:1;padding:3px 0}
 nav button.active{color:#ff2d9a;font-weight:bold}
 nav span{font-size:19px}
@@ -173,6 +173,7 @@ label,.muted,.card small{color:#b8b8c0}
  <button data-page="food"><span>🥗</span>Food</button>
  <button data-page="progress"><span>📈</span>Progress</button>
  <button data-page="coach"><span>✦</span>Coach</button>
+ <button data-page="more"><span>＋</span>More</button>
 </nav>
 <script>
 "use strict";
@@ -180,7 +181,7 @@ const KEY="myGymCoach_v1";
 const initial={
  weight:78.5,calTarget:1665,proteinTarget:102,stepTarget:10000,
  day:0,done:{},weights:{},food:[],weighins:[],steps:0,water:0,
- workouts:[],measurements:[],exerciseLogs:[],favorites:[],customWorkouts:[]
+ workouts:[],measurements:[],exerciseLogs:[],favorites:[],customWorkouts:[],healthLogs:[],mealPlans:[],goals:[],progressPhotos:[],sleepHours:0,energyLevel:"",moodLevel:""
 };
 let data;
 try{
@@ -811,15 +812,46 @@ function render(){
   document.getElementById("saveWater").onclick=()=>{data.water=Math.max(0,Number(document.getElementById("newWater").value)||0);save();render();};
   document.getElementById("saveMeasure").onclick=()=>{const name=document.getElementById("measureName").value.trim(),value=Number(document.getElementById("measureValue").value);if(name&&value>0){data.measurements.push({date:date(),name,value});save();render();}};
  }
+
+ if(page==="more"){
+  const today=date(),t=totals();
+  const weigh=data.weighins.slice(-12),first=weigh.length?Number(weigh[0].weight):Number(data.weight),last=weigh.length?Number(weigh[weigh.length-1].weight):Number(data.weight);
+  const loss=(first-last).toFixed(1);
+  const completed=(data.workouts||[]).length;
+  const health=data.healthLogs.find(x=>x.date===today)||{};
+  const goals=data.goals||[];
+  const achievements=[
+   {name:"First workout",ok:completed>=1,desc:"Save your first workout"},
+   {name:"Five workouts",ok:completed>=5,desc:"Complete five workouts"},
+   {name:"Ten weigh-ins",ok:data.weighins.length>=10,desc:"Log ten weigh-ins"},
+   {name:"First measurement",ok:data.measurements.length>=1,desc:"Record a body measurement"},
+   {name:"Protein goal",ok:t.protein>=data.proteinTarget,desc:"Reach today's protein target"}
+  ];
+  app.innerHTML=`<h2>Your fitness hub</h2><p class="muted">Your progress, food planning, daily wellbeing and goals in one place.</p>
+  ${box("Advanced progress dashboard",`<div class="cards"><div class="card"><small>STARTING WEIGHT</small><strong>${esc(data.weight)} kg</strong></div><div class="card"><small>RECENT CHANGE</small><strong>${loss} kg</strong></div><div class="card"><small>WORKOUTS SAVED</small><strong>${completed}</strong></div><div class="card"><small>MEASUREMENTS</small><strong>${data.measurements.length}</strong></div></div><h3>Recent weight trend</h3><div class="entry">${weigh.length?weigh.map(x=>`${esc(x.date)}: <strong>${esc(x.weight)} kg</strong>`).join("<br>"):"Add weigh-ins in Progress to build your trend."}</div><button class="secondary" id="moreProgress">Open full progress</button>`)}
+  ${box("Meal planner",`<p class="muted">Plan meals for the week. Add your own meals and nutrition estimates.</p><form id="planForm"><label>Day</label><select id="planDay">${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(x=>`<option>${x}</option>`).join("")}</select><label>Meal</label><input id="planMeal" required placeholder="e.g. Chicken fajita rice bowl"><div class="row"><div><label>Calories</label><input id="planCal" type="number" min="0" required></div><div><label>Protein (g)</label><input id="planProtein" type="number" min="0" required></div></div><button class="primary" style="width:100%;margin-top:10px">Save planned meal</button></form>${(data.mealPlans||[]).map((x,i)=>`<div class="entry"><strong>${esc(x.day)} · ${esc(x.meal)}</strong><br><span class="muted">${x.cal} kcal · ${x.protein}g protein</span> <button class="secondary smallbtn" data-plan-remove="${i}">Remove</button></div>`).join("")||"<p class='muted'>Your planned meals will appear here.</p>"}<h3>Food photo logging</h3><p class="muted">Take a photo, then enter or confirm the food and nutrition. The app does not automatically identify food yet.</p><label class="primary" style="display:block;text-align:center;padding:12px;border-radius:10px">📷 Take food photo<input id="foodCamera" type="file" accept="image/*" capture="environment" style="display:none"></label><div id="foodPhotoPreview"></div>`)}
+  ${box("Body transformation tracker",`<p class="muted">Record measurements and keep dated progress photos on this device.</p><div class="row"><input id="photoLabel" placeholder="e.g. Front – December"><label class="secondary" style="padding:10px;border-radius:9px">Add photo<input id="progressCamera" type="file" accept="image/*" capture="environment" style="display:none"></label></div><div id="photoPreview"></div><p class="muted">Photos are stored locally in this browser. Keep a separate backup of important photos.</p>${(data.progressPhotos||[]).slice().reverse().map((p,i)=>`<div class="entry">${esc(p.label)} · ${esc(p.date)} <button class="secondary smallbtn" data-photo-remove="${data.progressPhotos.length-1-i}">Remove</button></div>`).join("")}`)}
+  ${box("Daily health tracker",`<form id="healthForm"><div class="row"><div><label>Water (litres)</label><input id="healthWater" type="number" min="0" step=".1" value="${esc(health.water??data.water)}"></div><div><label>Sleep (hours)</label><input id="healthSleep" type="number" min="0" max="24" step=".5" value="${esc(health.sleep??data.sleepHours)}"></div></div><label>Energy</label><select id="healthEnergy"><option value="">Choose</option>${["Low","Okay","Good","Excellent"].map(x=>`<option ${health.energy===x?"selected":""}>${x}</option>`).join("")}</select><label>Mood</label><select id="healthMood"><option value="">Choose</option>${["Low","Okay","Good","Great"].map(x=>`<option ${health.mood===x?"selected":""}>${x}</option>`).join("")}</select><button class="primary" style="width:100%;margin-top:10px">Save today's wellbeing</button></form><p class="muted">Steps are recorded in Progress. These are personal tracking tools, not medical monitoring.</p>`)}
+  ${box("Goals and achievements",`<form id="goalForm"><label>New goal</label><input id="goalName" required placeholder="e.g. Train 3 times this week"><label>Target date (optional)</label><input id="goalDate" type="date"><button class="primary" style="width:100%;margin-top:9px">Add goal</button></form>${goals.map((g,i)=>`<div class="entry"><label><input type="checkbox" data-goal-done="${i}" ${g.done?"checked":""}> <strong>${esc(g.name)}</strong></label><div class="muted">${g.target||"No target date"}</div><button class="secondary smallbtn" data-goal-remove="${i}">Remove</button></div>`).join("")||"<p class='muted'>Add your first goal above.</p>"}<h3>Achievements</h3>${achievements.map(a=>`<div class="entry">${a.ok?"🏆":"🔒"} <strong>${a.name}</strong><br><span class="muted">${a.desc}</span></div>`).join("")}`)}
+  ${box("Smart gym coach",`<p class="muted">Review your recent training and plan a sensible next step. Progress gradually and keep movements pain-free.</p><div class="entry">Workouts saved: <strong>${completed}</strong></div><div class="entry">Exercise records: <strong>${data.exerciseLogs.length}</strong></div><button class="primary" id="coachGym">Open today's workout</button><button class="secondary" id="coachLibrary" style="width:100%;margin-top:8px">Browse exercise substitutions</button>`)}
+  `;
+  document.getElementById("moreProgress").onclick=()=>setPage("progress");
+  document.getElementById("coachGym").onclick=()=>setPage("gym");
+  document.getElementById("coachLibrary").onclick=()=>setPage("library");
+  document.getElementById("planForm").onsubmit=e=>{e.preventDefault();data.mealPlans.push({day:document.getElementById("planDay").value,meal:document.getElementById("planMeal").value,cal:Number(document.getElementById("planCal").value),protein:Number(document.getElementById("planProtein").value)});save();render();};
+  app.querySelectorAll("[data-plan-remove]").forEach(b=>b.onclick=()=>{data.mealPlans.splice(Number(b.dataset.planRemove),1);save();render();});
+  document.getElementById("healthForm").onsubmit=e=>{e.preventDefault();const rec={date:today,water:Number(document.getElementById("healthWater").value)||0,sleep:Number(document.getElementById("healthSleep").value)||0,energy:document.getElementById("healthEnergy").value,mood:document.getElementById("healthMood").value};data.healthLogs=data.healthLogs.filter(x=>x.date!==today);data.healthLogs.push(rec);data.water=rec.water;data.sleepHours=rec.sleep;save();alert("Today's wellbeing saved.");render();};
+  document.getElementById("goalForm").onsubmit=e=>{e.preventDefault();data.goals.push({name:document.getElementById("goalName").value.trim(),target:document.getElementById("goalDate").value,done:false});save();render();};
+  app.querySelectorAll("[data-goal-done]").forEach(b=>b.onchange=()=>{data.goals[Number(b.dataset.goalDone)].done=b.checked;save();render();});
+  app.querySelectorAll("[data-goal-remove]").forEach(b=>b.onclick=()=>{data.goals.splice(Number(b.dataset.goalRemove),1);save();render();});
+  const compressPhoto=(file,callback)=>{const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),scale=Math.min(1,900/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);callback(c.toDataURL("image/jpeg",.68));};img.src=reader.result;};reader.readAsDataURL(file);};
+  document.getElementById("foodCamera").onchange=e=>{const f=e.target.files[0];if(!f)return;compressPhoto(f,src=>{document.getElementById("foodPhotoPreview").innerHTML=`<img src="${src}" style="width:100%;max-height:220px;object-fit:contain;border-radius:12px"><p class="muted">Photo ready. Add the food and its confirmed nutrition in the Food diary.</p><button class="primary" id="foodPhotoDone">Open food diary</button>`;document.getElementById("foodPhotoDone").onclick=()=>setPage("food");});};
+  document.getElementById("progressCamera").onchange=e=>{const f=e.target.files[0];if(!f)return;compressPhoto(f,src=>{const label=document.getElementById("photoLabel").value.trim()||"Progress photo";data.progressPhotos.push({label,date:today,src});try{save();render();}catch(err){alert("Photo could not be saved. Try a smaller image.");}});};
+  app.querySelectorAll("[data-photo-remove]").forEach(b=>b.onclick=()=>{data.progressPhotos.splice(Number(b.dataset.photoRemove),1);save();render();});
+ }
  if(page==="coach"){
   app.innerHTML=`<h2>Your personal coach</h2>
   ${box("Your current targets",`<div class="entry">Calories <strong style="float:right">${data.calTarget} kcal</strong></div><div class="entry">Protein <strong style="float:right">${data.proteinTarget}g</strong></div><div class="entry">Steps <strong style="float:right">${data.stepTarget}</strong></div>`)}
   ${box("Ask your ChatGPT coach",`<p class="muted">Ask about exercise technique, food, training adjustments or your progress.</p><button class="primary" id="chat">Open coaching conversation</button>`)}
   <div class="notice">Your coaching conversation opens in ChatGPT. This free app does not contain a paid AI API.</div>`;
-  document.getElementById("chat").onclick=()=>window.open("https://chatgpt.com/","_blank");
- }
-}
-render();
-</script>
-</body>
-</html>
+  document.getElementById("chat").onclick=()=>window.open("https:/
