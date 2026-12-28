@@ -62,6 +62,17 @@ label,.muted,.card small{color:#b8b8c0}
 .exercise small{color:#a6a6ae}
 .exercise input[type=checkbox]{accent-color:#ff2d9a}
 
+
+.custom-workout-card{background:#171719;border:1px solid #38383e;border-radius:13px;padding:13px;margin:10px 0}
+.custom-workout-card h3{color:#fff;margin:0}
+.custom-workout-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.custom-workout-actions button{flex:1;min-width:100px}
+.custom-workout-exercise{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #303036}
+.custom-workout-exercise:last-child{border-bottom:0}
+.custom-workout-exercise span{min-width:0;overflow-wrap:anywhere}
+.custom-builder-row{display:grid;grid-template-columns:minmax(0,1fr) 66px 66px;gap:7px;align-items:center;margin:8px 0}
+.custom-builder-row input{width:100%;min-width:0;padding:9px 5px}
+@media(max-width:380px){.custom-builder-row{grid-template-columns:minmax(0,1fr) 58px 58px;gap:5px}}
 /* Interactive workout tracker */
 .workout-exercise{background:#171719;border:1px solid #38383e;border-radius:13px;padding:12px;margin:10px 0}
 .workout-exercise.completed{border-color:#ff2d9a}
@@ -110,6 +121,7 @@ label,.muted,.card small{color:#b8b8c0}
  <button class="active" data-page="home"><span>⌂</span>Home</button>
  <button data-page="gym"><span>🏋️</span>Gym</button>
  <button data-page="library"><span>▤</span>Exercises</button>
+ <button data-page="custom"><span>♥</span>My Workouts</button>
  <button data-page="food"><span>🥗</span>Food</button>
  <button data-page="progress"><span>📈</span>Progress</button>
  <button data-page="coach"><span>✦</span>Coach</button>
@@ -120,7 +132,7 @@ const KEY="myGymCoach_v1";
 const initial={
  weight:78.5,calTarget:1665,proteinTarget:102,stepTarget:10000,
  day:0,done:{},weights:{},food:[],weighins:[],steps:0,water:0,
- workouts:[],measurements:[],exerciseLogs:[]
+ workouts:[],measurements:[],exerciseLogs:[],favorites:[],customWorkouts:[]
 };
 let data;
 try{
@@ -133,6 +145,8 @@ try{
  if(!Array.isArray(data.workouts))data.workouts=[];
  if(!Array.isArray(data.measurements))data.measurements=[];
  if(!Array.isArray(data.exerciseLogs))data.exerciseLogs=[];
+ if(!Array.isArray(data.favorites))data.favorites=[];
+ if(!Array.isArray(data.customWorkouts))data.customWorkouts=[];
 }catch(e){data={...initial};}
 let page="home",timerSeconds=60,timerInterval=null;
 const plans=[
@@ -418,8 +432,9 @@ function render(){
   document.getElementById("openGym").onclick=()=>setPage("gym");
  }
  if(page==="gym"){
-  const p=plans[data.day];
-  const items=getWorkoutItems(data.day);
+  const customActive=data.activeCustomWorkout||null;
+  const p=customActive?{day:"My workout",name:customActive.name}:plans[data.day];
+  const items=customActive?customActive.items:getWorkoutItems(data.day);
   const doneCount=items.filter(x=>x.completed).length;
   const totalSets=items.reduce((n,x)=>n+x.sets.length,0);
   const finishedSets=items.reduce((n,x)=>n+x.sets.filter(s=>s.done).length,0);
@@ -535,6 +550,65 @@ function render(){
   document.getElementById("rest90").onclick=()=>startTimer(90);
   document.getElementById("rest120").onclick=()=>startTimer(120);
   document.getElementById("stopTimer").onclick=()=>{stopTimer();document.getElementById("timer").textContent="Timer stopped";};
+ }
+
+ if(page==="custom"){
+  const options=library.map((x,i)=>`<option value="${i}">${esc(x[0])} · ${esc(x[1])}</option>`).join("");
+  app.innerHTML=`<h2>My Workouts</h2>
+  <p class="muted">Create routines with your own names and exercises. Your saved workouts stay on this device.</p>
+  <div class="panel">
+   <h3 id="builderHeading">Create a workout</h3>
+   <label for="customWorkoutName">Workout name</label>
+   <input id="customWorkoutName" placeholder="e.g. Lower Body Day" maxlength="50" style="width:100%">
+   <label for="customExerciseChoice">Add an exercise</label>
+   <div class="workout-add"><select id="customExerciseChoice"><option value="">Choose an exercise…</option>${options}</select><button class="secondary" id="customAddExercise">Add</button></div>
+   <div id="customBuilderList" style="margin-top:12px"><p class="muted">No exercises added yet.</p></div>
+   <button class="primary" id="saveCustomWorkout" style="width:100%;margin-top:12px">Save workout</button>
+   <button class="secondary" id="cancelCustomEdit" style="width:100%;margin-top:8px" hidden>Cancel editing</button>
+  </div>
+  <h2>Your saved workouts</h2>
+  <div id="savedCustomWorkouts">${data.customWorkouts.length?data.customWorkouts.map((w,i)=>`<div class="custom-workout-card"><h3>${esc(w.name)}</h3><p class="muted">${w.items.length} exercises</p>${w.items.map(it=>`<div class="custom-workout-exercise"><span>${esc(it.name)} · ${esc(it.sets)} sets × ${esc(it.reps)} reps</span></div>`).join("")}<div class="custom-workout-actions"><button class="primary" data-custom-start="${i}">Start workout</button><button class="secondary" data-custom-edit="${i}">Edit</button><button class="secondary" data-custom-duplicate="${i}">Duplicate</button><button class="secondary" data-custom-delete="${i}">Delete</button></div></div>`).join(""):"<p class='muted'>You haven't created any workouts yet.</p>"}</div>`;
+  let builderItems=[],editing=-1;
+  const builder=document.getElementById("customBuilderList");
+  const drawBuilder=()=>{
+   builder.innerHTML=builderItems.length?builderItems.map((it,i)=>`<div class="custom-builder-row"><span>${esc(it.name)}</span><input type="number" min="1" max="20" value="${it.sets}" data-custom-sets="${i}" aria-label="Sets for ${esc(it.name)}"><input type="number" min="1" max="100" value="${it.reps}" data-custom-reps="${i}" aria-label="Reps for ${esc(it.name)}"></div><button class="secondary smallbtn" data-custom-remove="${i}">Remove</button>`).join(""):"<p class='muted'>No exercises added yet.</p>";
+   builder.querySelectorAll("[data-custom-sets]").forEach(el=>el.onchange=()=>builderItems[Number(el.dataset.customSets)].sets=Math.max(1,Number(el.value)||1));
+   builder.querySelectorAll("[data-custom-reps]").forEach(el=>el.onchange=()=>builderItems[Number(el.dataset.customReps)].reps=Math.max(1,Number(el.value)||1));
+   builder.querySelectorAll("[data-custom-remove]").forEach(el=>el.onclick=()=>{builderItems.splice(Number(el.dataset.customRemove),1);drawBuilder();});
+  };
+  document.getElementById("customAddExercise").onclick=()=>{
+   const sel=document.getElementById("customExerciseChoice");
+   if(sel.value===""){alert("Choose an exercise first.");return;}
+   const x=library[Number(sel.value)];
+   builderItems.push({name:x[0],sets:2,reps:10});sel.value="";drawBuilder();
+  };
+  document.getElementById("saveCustomWorkout").onclick=()=>{
+   const name=document.getElementById("customWorkoutName").value.trim();
+   if(!name){alert("Give your workout a name first.");return;}
+   if(!builderItems.length){alert("Add at least one exercise.");return;}
+   const record={id:editing>=0?data.customWorkouts[editing].id:"cw"+Date.now(),name,items:builderItems.map(x=>({...x}))};
+   if(editing>=0)data.customWorkouts[editing]=record;else data.customWorkouts.push(record);
+   save();render();
+  };
+  document.getElementById("cancelCustomEdit").onclick=()=>render();
+  app.querySelectorAll("[data-custom-edit]").forEach(b=>b.onclick=()=>{
+   editing=Number(b.dataset.customEdit);const w=data.customWorkouts[editing];
+   document.getElementById("customWorkoutName").value=w.name;builderItems=w.items.map(x=>({...x}));
+   document.getElementById("builderHeading").textContent="Edit workout";document.getElementById("saveCustomWorkout").textContent="Save changes";document.getElementById("cancelCustomEdit").hidden=false;drawBuilder();
+   window.scrollTo(0,0);
+  });
+  app.querySelectorAll("[data-custom-delete]").forEach(b=>b.onclick=()=>{
+   const i=Number(b.dataset.customDelete);if(confirm("Delete "+data.customWorkouts[i].name+"?")){data.customWorkouts.splice(i,1);save();render();}
+  });
+  app.querySelectorAll("[data-custom-duplicate]").forEach(b=>b.onclick=()=>{
+   const w=data.customWorkouts[Number(b.dataset.customDuplicate)];
+   data.customWorkouts.push({...w,id:"cw"+Date.now(),name:w.name+" copy",items:w.items.map(x=>({...x}))});save();render();
+  });
+  app.querySelectorAll("[data-custom-start]").forEach(b=>b.onclick=()=>{
+   const w=data.customWorkouts[Number(b.dataset.customStart)];
+   const items=w.items.map((it,i)=>({id:"custom"+Date.now()+"-"+i,name:it.name,sets:Array.from({length:it.sets},()=>({weight:"",reps:String(it.reps),done:false})),completed:false,extra:true}));
+   data.activeCustomWorkout={name:w.name,items};save();page="gym";render();
+  });
  }
  if(page==="library"){
   const categories=["Legs","Glutes","Back","Chest","Shoulders and arms","Core","Calves","Kettlebells and dumbbells","Dumbbell exercises","Bodyweight exercises","Sled and conditioning","Cardio and warm-ups","Abs and core","Nautilus machines"];
