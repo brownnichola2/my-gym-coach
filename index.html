@@ -16,7 +16,7 @@ main{padding:16px;max-width:650px;margin:auto;padding-bottom:100px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
 .card,.panel{background:white;border-radius:15px;padding:15px;box-shadow:0 2px 8px #ff2d9a18;margin-bottom:12px}
 .card small,.muted{color:#a6a6ae;font-size:12px}
-.card strong{display:block;font-size:23px;margin-top:6px}
+.card strong{display:block;font-size:23px;margin-top:6px}.tap-card{cursor:pointer;transition:border-color .15s,transform .15s;border:1px solid #45454d}.tap-card:active{transform:scale(.98);border-color:#ff2d9a}.tap-card:focus-visible{outline:2px solid #ff2d9a;outline-offset:2px}.card-hint{display:block;color:#ff8bc5;font-size:11px;margin-top:9px}
 h2{font-size:19px;margin:21px 0 12px}
 h3{font-size:15px;margin:0 0 10px}
 button{font:inherit;cursor:pointer}
@@ -119,6 +119,11 @@ label,.muted,.card small{color:#b8b8c0}
 /* Interactive workout tracker */
 .workout-exercise{background:#171719;border:1px solid #38383e;border-radius:13px;padding:12px;margin:10px 0}
 .workout-exercise.completed{border-color:#ff2d9a}
+.workout-demo{margin:12px 0 16px;padding:12px;border:1px solid #38383e;border-radius:12px;background:#21151f}
+.workout-demo h4{margin:0 0 8px;color:#ff8bc5}
+.workout-demo .library-visual{height:170px;margin:8px 0}
+.workout-demo .library-visual img{max-height:170px}
+.workout-demo p{font-size:14px;line-height:1.5;margin:8px 0 0}
 .workout-head{display:flex;align-items:center;gap:10px}
 .workout-head .exercise-tick{width:24px;height:24px;accent-color:#ff2d9a;flex:0 0 24px}
 .workout-head .exercise-title{flex:1;min-width:0}
@@ -459,10 +464,10 @@ function render(){
   const t=totals();
   app.innerHTML=`
   <div class="cards">
-  <div class="card"><small>STARTING / CURRENT WEIGHT</small><strong>${esc(data.weight)} kg</strong></div>
-  <div class="card"><small>CALORIES TODAY</small><strong>${t.cal} / ${data.calTarget}</strong></div>
-  <div class="card"><small>PROTEIN TODAY</small><strong>${t.protein} / ${data.proteinTarget}g</strong></div>
-  <div class="card"><small>DAILY STEPS</small><strong>${Number(data.steps).toLocaleString()} / ${Number(data.stepTarget).toLocaleString()}</strong></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="progress" aria-label="Open weight progress"><small>STARTING / CURRENT WEIGHT</small><strong>${esc(data.weight)} kg</strong><span class="card-hint">Tap to view progress ↗</span></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open food diary"><small>CALORIES TODAY</small><strong>${t.cal} / ${data.calTarget}</strong><span class="card-hint">Tap to log food ↗</span></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="food" aria-label="Open food diary"><small>PROTEIN TODAY</small><strong>${t.protein} / ${data.proteinTarget}g</strong><span class="card-hint">Tap to view protein ↗</span></div>
+  <div class="card tap-card" role="button" tabindex="0" data-go="progress" aria-label="Open steps and progress"><small>DAILY STEPS</small><strong>${Number(data.steps).toLocaleString()} / ${Number(data.stepTarget).toLocaleString()}</strong><span class="card-hint">Tap to update steps ↗</span></div>
   </div>
   <h2>Today's training</h2>
   ${box(plans[data.day].day+" – "+plans[data.day].name,`<p class="muted">Your scheduled workout</p><button class="primary" id="openGym">Open workout</button>`)}
@@ -473,6 +478,11 @@ function render(){
   }).join(""))}
   <div class="notice">Your information is saved in this browser on this device. Keep a separate backup if you change phones or clear browser data.</div>`;
   document.getElementById("openGym").onclick=()=>setPage("gym");
+  document.querySelectorAll(".tap-card[data-go]").forEach(card=>{
+   const go=()=>setPage(card.dataset.go);
+   card.addEventListener("click",go);
+   card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
+  });
  }
  if(page==="gym"){
   const customActive=data.activeCustomWorkout||null;
@@ -500,6 +510,7 @@ function render(){
      </div>
     </summary>
     <div class="workout-details">
+     ${(()=>{const match=library.find(x=>x[0].toLowerCase()===item.name.toLowerCase());return match&&window.exerciseMovementVisual?`<div class="workout-demo"><h4>How to perform</h4>${window.exerciseMovementVisual(match[0],match[1])}<p class="muted">${esc(match[2])}</p></div>`:`<div class="notice">Open the Exercises tab first to load movement demonstrations for this session.</div>`;})()}
      <label>Swap this exercise</label>
      <select data-swap-exercise="${i}" aria-label="Replace ${esc(item.name)}">
       <option value="">Choose a replacement…</option>${exerciseOptions}
@@ -737,6 +748,8 @@ function render(){
    if(!key)return muscleVisual(category);
    return `<div class="library-visual" aria-label="Related movement illustration for ${esc(name)}"><img src="${pictures[key]}" alt="Related movement example for ${esc(name)}; check the written instructions for this variation" style="width:100%;height:100%;object-fit:contain"></div>`;
   };
+  window.exerciseMovementVisual=movementVisual;
+  window.exerciseMuscleVisual=muscleVisual;
   const renderCards=()=>{
    const q=(document.getElementById("exerciseSearch")?.value||"").trim().toLowerCase();
    const filtered=library.map((x,i)=>({x,i})).filter(({x,i})=>(selectedCategory==="All"||x[1]===selectedCategory)&&(!favouritesOnly||data.favorites.includes(i))&&(!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)));
