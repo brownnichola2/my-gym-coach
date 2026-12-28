@@ -63,6 +63,17 @@ label,.muted,.card small{color:#b8b8c0}
 .exercise input[type=checkbox]{accent-color:#ff2d9a}
 
 
+.quick-templates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+.quick-template{background:#242429;border:1px solid #45454d;border-radius:10px;color:#ffd1e8;padding:11px 9px;text-align:left;font-size:13px}
+.quick-template strong{display:block;color:#fff;margin-bottom:3px}
+.quick-template small{color:#b8b8c0}
+.custom-builder-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;background:#202024;border:1px solid #38383e;border-radius:10px;margin:8px 0}
+.custom-builder-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.custom-builder-controls input{width:58px;padding:7px 4px;text-align:center}
+.custom-builder-controls button{padding:7px 10px}
+.custom-builder-row .custom-remove{grid-column:1/-1;justify-self:end;padding:5px 9px;font-size:11px}
+.custom-builder-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.custom-builder-add input{width:100%;min-width:0}
 .custom-workout-card{background:#171719;border:1px solid #38383e;border-radius:13px;padding:13px;margin:10px 0}
 .custom-workout-card h3{color:#fff;margin:0}
 .custom-workout-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -552,18 +563,27 @@ function render(){
   document.getElementById("stopTimer").onclick=()=>{stopTimer();document.getElementById("timer").textContent="Timer stopped";};
  }
 
+
  if(page==="custom"){
-  const options=library.map((x,i)=>`<option value="${i}">${esc(x[0])} · ${esc(x[1])}</option>`).join("");
+  const options=library.map((x,i)=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join("");
   app.innerHTML=`<h2>My Workouts</h2>
-  <p class="muted">Create routines with your own names and exercises. Your saved workouts stay on this device.</p>
+  <p class="muted">Build a routine in a few taps. Start with a template or create your own from scratch.</p>
   <div class="panel">
    <h3 id="builderHeading">Create a workout</h3>
-   <label for="customWorkoutName">Workout name</label>
+   <label for="customWorkoutName">1. Name your workout</label>
    <input id="customWorkoutName" placeholder="e.g. Lower Body Day" maxlength="50" style="width:100%">
-   <label for="customExerciseChoice">Add an exercise</label>
-   <div class="workout-add"><select id="customExerciseChoice"><option value="">Choose an exercise…</option>${options}</select><button class="secondary" id="customAddExercise">Add</button></div>
-   <div id="customBuilderList" style="margin-top:12px"><p class="muted">No exercises added yet.</p></div>
-   <button class="primary" id="saveCustomWorkout" style="width:100%;margin-top:12px">Save workout</button>
+   <label>2. Start quickly with a template</label>
+   <div class="quick-templates">
+    <button class="quick-template" data-template="Full Body"><strong>Full body</strong><small>Balanced all-round session</small></button>
+    <button class="quick-template" data-template="Lower Body"><strong>Lower body</strong><small>Legs and glutes</small></button>
+    <button class="quick-template" data-template="Upper Body"><strong>Upper body</strong><small>Chest, back and arms</small></button>
+    <button class="quick-template" data-template="Core & Abs"><strong>Core & abs</strong><small>Core stability</small></button>
+   </div>
+   <label for="customExerciseSearch">3. Add exercises</label>
+   <div class="custom-builder-add"><input id="customExerciseSearch" list="customExerciseOptions" placeholder="Type an exercise name…" autocomplete="off"><datalist id="customExerciseOptions">${options}</datalist><button class="primary" id="customAddExercise">＋ Add</button></div>
+   <p class="muted" style="margin:6px 0">You can add as many exercises as you like. Sets and reps can be changed below.</p>
+   <div id="customBuilderList" style="margin-top:12px"><p class="muted">Your chosen exercises will appear here.</p></div>
+   <button class="primary" id="saveCustomWorkout" style="width:100%;margin-top:12px">Save my workout</button>
    <button class="secondary" id="cancelCustomEdit" style="width:100%;margin-top:8px" hidden>Cancel editing</button>
   </div>
   <h2>Your saved workouts</h2>
@@ -571,21 +591,41 @@ function render(){
   let builderItems=[],editing=-1;
   const builder=document.getElementById("customBuilderList");
   const drawBuilder=()=>{
-   builder.innerHTML=builderItems.length?builderItems.map((it,i)=>`<div class="custom-builder-row"><span>${esc(it.name)}</span><input type="number" min="1" max="20" value="${it.sets}" data-custom-sets="${i}" aria-label="Sets for ${esc(it.name)}"><input type="number" min="1" max="100" value="${it.reps}" data-custom-reps="${i}" aria-label="Reps for ${esc(it.name)}"></div><button class="secondary smallbtn" data-custom-remove="${i}">Remove</button>`).join(""):"<p class='muted'>No exercises added yet.</p>";
+   builder.innerHTML=builderItems.length?builderItems.map((it,i)=>`<div class="custom-builder-row">
+    <strong>${esc(it.name)}</strong>
+    <div class="custom-builder-controls"><label style="margin:0">Sets <input type="number" min="1" max="20" value="${it.sets}" data-custom-sets="${i}"></label><label style="margin:0">Reps <input type="number" min="1" max="100" value="${it.reps}" data-custom-reps="${i}"></label><button class="secondary custom-remove" data-custom-remove="${i}">Remove</button></div>
+   </div>`).join(""):"<p class='muted'>Your chosen exercises will appear here.</p>";
    builder.querySelectorAll("[data-custom-sets]").forEach(el=>el.onchange=()=>builderItems[Number(el.dataset.customSets)].sets=Math.max(1,Number(el.value)||1));
    builder.querySelectorAll("[data-custom-reps]").forEach(el=>el.onchange=()=>builderItems[Number(el.dataset.customReps)].reps=Math.max(1,Number(el.value)||1));
    builder.querySelectorAll("[data-custom-remove]").forEach(el=>el.onclick=()=>{builderItems.splice(Number(el.dataset.customRemove),1);drawBuilder();});
   };
-  document.getElementById("customAddExercise").onclick=()=>{
-   const sel=document.getElementById("customExerciseChoice");
-   if(sel.value===""){alert("Choose an exercise first.");return;}
-   const x=library[Number(sel.value)];
-   builderItems.push({name:x[0],sets:2,reps:10});sel.value="";drawBuilder();
+  const addByName=(name)=>{
+   const found=library.find(x=>x[0].toLowerCase()===name.trim().toLowerCase());
+   if(!found){alert("Choose an exercise from the suggested list.");return;}
+   if(builderItems.some(x=>x.name===found[0])){alert("That exercise is already in this workout.");return;}
+   builderItems.push({name:found[0],sets:2,reps:10});drawBuilder();
   };
+  app.querySelectorAll("[data-template]").forEach(b=>b.onclick=()=>{
+   const type=b.dataset.template;
+   const wanted=type==="Full Body"?["Leg press","Seated hamstring curl","Seated chest press","Seated cable row","Glute bridge","Calf raises","Dead bug"]:
+    type==="Lower Body"?["Leg press","Seated hamstring curl","Glute bridge","Leg extension","Hip abduction","Calf raises"]:
+    type==="Upper Body"?["Seated chest press","Seated cable row","Lat pulldown","Biceps curl","Triceps pushdown"]:
+    ["Dead bug","Bird dog","Plank","Reverse crunch","Bicycle crunch"];
+   const matches=wanted.map(name=>library.find(x=>x[0].toLowerCase()===name.toLowerCase())).filter(Boolean);
+   builderItems=matches.map(x=>({name:x[0],sets:2,reps:10}));
+   document.getElementById("customWorkoutName").value=type;
+   drawBuilder();
+  });
+  document.getElementById("customAddExercise").onclick=()=>{
+   const input=document.getElementById("customExerciseSearch");
+   if(!input.value.trim()){alert("Type an exercise name first.");return;}
+   addByName(input.value);input.value="";
+  };
+  document.getElementById("customExerciseSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();document.getElementById("customAddExercise").click();}});
   document.getElementById("saveCustomWorkout").onclick=()=>{
    const name=document.getElementById("customWorkoutName").value.trim();
    if(!name){alert("Give your workout a name first.");return;}
-   if(!builderItems.length){alert("Add at least one exercise.");return;}
+   if(!builderItems.length){alert("Choose a template or add at least one exercise.");return;}
    const record={id:editing>=0?data.customWorkouts[editing].id:"cw"+Date.now(),name,items:builderItems.map(x=>({...x}))};
    if(editing>=0)data.customWorkouts[editing]=record;else data.customWorkouts.push(record);
    save();render();
