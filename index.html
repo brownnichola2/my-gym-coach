@@ -82,10 +82,14 @@ label,.muted,.card small{color:#b8b8c0}
 .workout-add select{flex:1;min-width:0}
 .workout-summary{color:#ff8bc5;font-size:12px;margin-top:5px}
 .history-session{background:#171719;border:1px solid #38383e;border-radius:12px;padding:12px;margin:9px 0}
-.history-session summary{cursor:pointer;color:#fff;font-weight:650;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.history-session summary{cursor:pointer;color:#fff;font-weight:650;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:2px 0;line-height:1.35;min-width:0}
 .history-session summary::-webkit-details-marker{display:none}
-.history-session summary:after{content:"＋";color:#ff2d9a;font-size:22px;font-weight:700;margin-left:8px}
+.history-session summary:after{content:"＋";color:#ff2d9a;font-size:22px;font-weight:700;grid-column:2;grid-row:1;align-self:center;margin-left:0}
 .history-session[open] summary:after{content:"−"}
+.history-session summary>span:first-child{min-width:0;overflow-wrap:anywhere}
+.history-session summary>span:nth-child(2){grid-column:1;grid-row:2;justify-self:start;white-space:normal!important;line-height:1.25;font-size:12px!important}
+.history-session summary .history-hint{display:block;color:#ff8bc5;font-size:11px;font-weight:500;margin-top:5px}
+@media(max-width:420px){.history-session{padding:12px}.history-session summary{grid-template-columns:minmax(0,1fr) 22px;gap:5px 8px}.history-session summary>span:nth-child(2){font-size:12px!important}}
 .history-session .history-hint{display:block;color:#ff8bc5;font-size:11px;font-weight:500;margin-top:5px}
 .history-session .history-set{font-size:13px;color:#e0e0e6;padding:9px 0;border-bottom:1px solid #303036}
 .history-session .history-set strong{display:block;color:#ff8bc5;font-size:14px;margin-bottom:4px}
