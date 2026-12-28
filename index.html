@@ -196,6 +196,13 @@ try{
  if(!Array.isArray(data.exerciseLogs))data.exerciseLogs=[];
  if(!Array.isArray(data.favorites))data.favorites=[];
  if(!Array.isArray(data.customWorkouts))data.customWorkouts=[];
+ if(!Array.isArray(data.healthLogs))data.healthLogs=[];
+ if(!Array.isArray(data.mealPlans))data.mealPlans=[];
+ if(!Array.isArray(data.goals))data.goals=[];
+ if(!Array.isArray(data.progressPhotos))data.progressPhotos=[];
+ if(!data.day||!Number.isInteger(Number(data.day))||Number(data.day)<0||Number(data.day)>=4)data.day=0;
+ if(!Number.isFinite(Number(data.weight)))data.weight=initial.weight;
+ if(!Number.isFinite(Number(data.steps)))data.steps=0;
 }catch(e){data={...initial};}
 let page="home",timerSeconds=60,timerInterval=null;
 const plans=[
@@ -458,7 +465,7 @@ function workoutSetSummary(item){
  return `${done}/${item.sets.length} sets completed${details?" · "+details:""}`;
 }
 
-function render(){
+function renderCore(){
  const app=document.getElementById("app");
  if(page!=="gym")stopTimer();
  if(page==="home"){
@@ -854,4 +861,18 @@ function render(){
   ${box("Your current targets",`<div class="entry">Calories <strong style="float:right">${data.calTarget} kcal</strong></div><div class="entry">Protein <strong style="float:right">${data.proteinTarget}g</strong></div><div class="entry">Steps <strong style="float:right">${data.stepTarget}</strong></div>`)}
   ${box("Ask your ChatGPT coach",`<p class="muted">Ask about exercise technique, food, training adjustments or your progress.</p><button class="primary" id="chat">Open coaching conversation</button>`)}
   <div class="notice">Your coaching conversation opens in ChatGPT. This free app does not contain a paid AI API.</div>`;
-  document.getElementById("chat").onclick=()=>window.open("https:/
+  document.getElementById("chat").onclick=()=>window.open("https://chatgpt.com/","_blank");
+ }
+}
+function render(){
+ try{renderCore();}
+ catch(err){
+  console.error("My Gym Coach display error:",err);
+  const app=document.getElementById("app");
+  if(app) app.innerHTML=`<section class="panel"><h2>We're fixing this screen</h2><p class="muted">Your saved information has not been deleted. Please refresh the app and, if this message remains, send a screenshot to ChatGPT.</p><button class="primary" onclick="location.reload()">Refresh app</button></section>`;
+ }
+}
+render();
+</script>
+</body>
+</html>
