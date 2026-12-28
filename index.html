@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#142b45">
+<title>My Gym Coach</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;color:#1c2938;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header{background:#142b45;color:white;padding:25px 19px 22px;border-radius:0 0 23px 23px}
+header small{letter-spacing:2px;font-weight:bold;color:#a9c5df}
+header h1{font-size:27px;margin:13px 0 5px}
+header p{color:#c5d4e2;font-size:13px;margin:0}
+main{padding:16px;max-width:650px;margin:auto;padding-bottom:95px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.card,.panel{background:white;border-radius:15px;padding:15px;box-shadow:0 2px 8px #142b4510}
+.card small,.muted{color:#748296;font-size:12px}
+.card strong{display:block;font-size:23px;margin-top:6px}
+h2{font-size:19px;margin:21px 0 12px}
+h3{font-size:15px;margin:0 0 10px}
+button{font:inherit;cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e1e6ed;display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:#758195;font-size:11px;display:flex;flex-direction:column;gap:4px;align-items:center;flex:1}
+nav button.active{color:#1766a4;font-weight:bold}
+nav span{font-size:20px}
+button.primary{background:#1766a4;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:bold}
+button.secondary{background:#edf3f8;border:1px solid #dce5ed;border-radius:9px;padding:9px;color:#24415d}
+button:disabled{opacity:.5}
+input,select{padding:11px;border:1px solid #d9e1e9;border-radius:9px;font:inherit;max-width:100%;background:white;color:#1c2938}
+input[type=number]{width:100%}
+label{display:block;font-size:12px;color:#65758a;margin:9px 0 5px}
+.row{display:flex;gap:9px;align-items:center}
+.row>*{flex:1;min-width:0}
+.exercise{padding:12px 0;border-bottom:1px solid #edf0f4}
+.exercise:last-child{border:0}
+.exercise strong{font-size:14px}
+.exercise small{display:block;color:#758195;margin-top:4px}
+.exercise input{width:75px;padding:8px}
+.exercise input[type=checkbox]{width:20px;height:20px;accent-color:#1766a4}
+.day{width:100%;text-align:left;border:1px solid #e0e6ed;background:white;border-radius:12px;padding:13px;margin-bottom:8px}
+.day.selected{border:2px solid #1766a4}
+.progress{height:9px;background:#e7edf2;border-radius:10px;overflow:hidden;margin:9px 0}
+.progress div{height:100%;background:#26956a;width:0}
+.stat{font-size:25px;font-weight:bold}
+.entry{padding:10px 0;border-bottom:1px solid #edf0f4;font-size:14px}
+.notice{background:#edf4fa;border-radius:11px;padding:12px;color:#34536f;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+ <small>YOUR PERSONAL FITNESS HUB</small>
+ <h1>My Gym Coach 💪</h1>
+ <p>Your training. Your progress. Your journey.</p>
+</header>
+<main id="app"></main>
+<nav>
+ <button class="active" data-page="home"><span>⌂</span>Home</button>
+ <button data-page="gym"><span>🏋️</span>Gym</button>
+ <button data-page="food"><span>🥗</span>Food</button>
+ <button data-page="progress"><span>📈</span>Progress</button>
+ <button data-page="coach"><span>✦</span>Coach</button>
+</nav>
+<script>
+const KEY="myGymCoach_v1";
+const initial={
+ weight:78.5,calTarget:1665,proteinTarget:102,stepTarget:10000,
+ day:0,done:{},weights:{},food:[],weighins:[],steps:0,water:0,
+ workouts:[],measurements:[]
+};
+let data;
+try{data=Object.assign({},initial,JSON.parse(localStorage.getItem(KEY)||"{}"))}
+catch(e){data={...initial}}
+let page="home";
+const plans=[
+{day:"Monday",name:"Full body strength",items:[
+["Leg press","2 × 12"],["Seated hamstring curl","2 × 12"],
+["Glute bridge","2 × 12"],["Seated chest press","2 × 10"],
+["Seated cable row","2 × 12"],["Calf raises","2 × 15"],
+["Dead bug","2 × 8 each side"]]},
+{day:"Tuesday",name:"Full body conditioning",items:[
+["Sit-to-stand","2 × 12"],["Light kettlebell deadlift","2 × 10"],
+["Leg extension","2 × 12"],["Supported low step-ups","2 × 8 each"],
+["Seated cable row","2 × 12"],["Glute bridge","2 × 12"],
+["Bird dog","2 × 8 each side"]]},
+{day:"Wednesday",name:"Full body strength",items:[
+["Leg press","2 × 12"],["Seated hamstring curl","2 × 12"],
+["Leg extension","2 × 12"],["Hip abduction","2 × 12"],
+["Seated chest press","2 × 10"],["Supported cable row","2 × 12"],
+["Seated calf raises","2 × 15"]]},
+{day:"Thursday",name:"Full body fitness",items:[
+["Sit-to-stand","2 × 12"],["Glute bridge","2 × 12"],
+["Seated leg curl","2 × 12"],["Leg extension","2 × 12"],
+["Seated cable row","2 × 12"],["Calf raises","2 × 15"],
+["Dead bug","2 × 8 each side"]]}
+];
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function date(){return new Date().toLocaleDateString("en-GB")}
+function todayFood(){return data.food.filter(x=>x.date===date())}
+function totals(){
+ return todayFood().reduce((a,x)=>({cal:a.cal+x.cal,protein:a.protein+x.protein}),{cal:0,protein:0})
+}
+function setPage(p){
+ page=p;
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
+ render()
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
+function box(title,content){
+ return `<section class="panel"><h3>${title}</h3>${content}</section>`
+}
+function render(){
+ const app=document.getElementById("app");
+ if(page==="home"){
+ const t=totals();
+ app.innerHTML=`
+ <div class="cards">
+ <div class="card"><small>STARTING WEIGHT</small><strong>${data.weight} kg</strong></div>
+ <div class="card"><small>CALORIES TODAY</small><strong>${t.cal} / ${data.calTarget}</strong></div>
+ <div class="card"><small>PROTEIN TODAY</small><strong>${t.protein} / ${data.proteinTarget}g</strong></div>
+ <div class="card"><small>DAILY STEPS</small><strong>${data.steps.toLocaleString()} / ${data.stepTarget.toLocaleString()}</strong></div>
+ </div>
+ <h2>Today's training</h2>
+ ${box(plans[data.day].day+" – "+plans[data.day].name,
+ `<p class="muted">Your scheduled workout</p><button class="primary" id="openGym">Open workout</button>`)}
+ <h2>Daily checklist</h2>
+ ${box("Your daily targets",["Food logged","Protein target reached","Step target reached","Water logged","Workout completed"].map((x,i)=>{
+ const checks=[t.cal>0,t.protein>=data.proteinTarget,data.steps>=data.stepTarget,data.water>0,data.workouts.some(w=>w.date===date())];
+ return `<div class="exercise"><label><input type="checkbox" ${checks[i]?"checked":""} disabled> ${x}</label></div>`
+ }).join(""))}
+ <div class="notice">Your information is saved in this browser on this device. Keep a separate backup if you change phones or clear browser data.</div>`;
+ document.getElementById("openGym").onclick=()=>setPage("gym");
+ }
+ if(page==="gym"){
+ const p=plans[data.day];
+ app.innerHTML=`<h2>Your four-day programme</h2>
+ <div class="notice">Start gently. Use comfortable ranges and light resistance. Do not push through pain.</div>
+ <div style="margin-top:13px">${plans.map((x,i)=>`<button class="day ${i===data.day?"selected":""}" data-day="${i}"><strong>${x.day}</strong><br><small>${x.name}</small></button>`).join("")}</div>
+ ${box(p.name,`<div class="muted">${p.day} · Beginner return programme</div>
+ ${p.items.map((x,i)=>{
+ const k=data.day+"-"+i;
+ return `<div class="exercise"><div class="row"><div><strong>${x[0]}</strong><small>${x[1]}</small></div><input type="number" min="0" placeholder="kg" value="${esc(data.weights[k]||"")}" data-weight="${k}"><input type="checkbox" aria-label="Completed ${x[0]}" ${data.done[k]?"checked":""} data-done="${k}"></div></div>`
+ }).join("")}
+ <button class="primary" id="finish">Save completed session</button>`)}`;
+ app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{data.day=+b.dataset.day;save();render()});
+ app.querySelectorAll("[data-weight]").forEach(b=>b.onchange=()=>{data.weights[b.dataset.weight]=b.value;save()});
+ app.querySelectorAll("[data-done]").forEach(b=>b.onchange=()=>{data.done[b.dataset.done]=b.checked;save()});
+ document.getElementById("finish").onclick=()=>{
+ data.workouts.push({date:date(),day:p.day,name:p.name});
+ save();alert("Workout saved! Well done.");render()
+ };
+ }
+ if(page==="food"){
+ const t=totals();
+ app.innerHTML=`<h2>Food diary</h2>
+ <div class="cards"><div class="card"><small>CALORIES</small><strong>${t.cal}</strong><small>Target ${data.calTarget}</small></div><div class="card"><small>PROTEIN</small><strong>${t.protein}g</strong><small>Target ${data.proteinTarget}g</small></div></div>
+ ${box("Add a meal",`<form id="foodForm">
+ <label>Meal or food</label><input id="meal" required placeholder="e.g. Eggs on toast" style="width:100%">
+ <div class="row"><div><label>Calories</label><input id="cal" type="number" min="0" required></div><div><label>Protein (g)</label><input id="protein" type="number" min="0" required></div></div>
+ <button class="primary" style="margin-top:13px;width:100%">Add food</button></form>`)}
+ <h2>Today's entries</h2>
+ ${box("Food logged",todayFood().map((x,i)=>`<div class="entry"><strong>${esc(x.meal)}</strong><br><span class="muted">${x.cal} kcal · ${x.protein}g protein</span> <button class="secondary" data-remove="${data.food.indexOf(x)}">Remove</button></div>`).join("")||"<p class='muted'>Nothing logged yet.</p>")}`;
+ document.getElementById("foodForm").onsubmit=e=>{
+ e.preventDefault();data.food.push({date:date(),meal:document.getElementById("meal").value,cal:+document.getElementById("cal").value,protein:+document.getElementById("protein").value});
+ save();render()
+ };
+ app.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{data.food.splice(+b.dataset.remove,1);save();render()});
+ }
+ if(page==="progress"){
+ app.innerHTML=`<h2>Your progress</h2>
+ ${box("Log your weight",`<div class="row"><input id="newWeight" type="number" step=".1" placeholder="Weight in kg"><button class="primary" id="saveWeight">Save</button></div>`)}
+ ${box("Daily steps",`<input id="newSteps" type="number" value="${data.steps}" min="0"><button class="primary" id="saveSteps" style="margin-top:9px;width:100%">Save steps</button>`)}
+ ${box("Water intake",`<div class="row"><input id="newWater" type="number" min="0" step=".1" value="${data.water}"><span>Litres</span></div><button class="primary" id="saveWater" style="margin-top:9px;width:100%">Save water</button>`)}
+ ${box("Weight history",data.weighins.slice().reverse().map(x=>`<div class="entry">${esc(x.date)} <strong style="float:right">${x.weight} kg</strong></div>`).join("")||"<p class='muted'>Your weigh-ins will appear here.</p>")}
+ ${box("Workout history",data.workouts.slice().reverse().map(x=>`<div class="entry">${esc(x.date)} – ${esc(x.name)}</div>`).join("")||"<p class='muted'>No workouts recorded yet.</p>")}`;
+ document.getElementById("saveWeight").onclick=()=>{let v=+document.getElementById("newWeight").value;if(v>0){data.weight=v;data.weighins.push({date:date(),weight:v});save();render()}};
+ document.getElementById("saveSteps").onclick=()=>{data.steps=+document.getElementById("newSteps").value||0;save();render()};
+ document.getElementById("saveWater").onclick=()=>{data.water=+document.getElementById("newWater").value||0;save();render()};
+ }
+ if(page==="coach"){
+ app.innerHTML=`<h2>Your personal coach</h2>
+ ${box("Your current targets",`<div class="entry">Calories <strong style="float:right">${data.calTarget} kcal</strong></div><div class="entry">Protein <strong style="float:right">${data.proteinTarget}g</strong></div><div class="entry">Steps <strong style="float:right">${data.stepTarget}</strong></div>`)}
+ ${box("Ask your ChatGPT coach",`<p class="muted">Ask about exercise technique, food, training adjustments or your progress.</p><button class="primary" id="chat">Open coaching conversation</button>`)}
+ <div class="notice">Your coaching conversation opens in ChatGPT. This free app does not contain a paid AI API.</div>`;
+ document.getElementById("chat").onclick=()=>window.open("https://chatgpt.com/","_blank");
+ }
+}
+render();
+</script>
+</body>
+</html>
