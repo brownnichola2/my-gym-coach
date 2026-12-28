@@ -156,6 +156,14 @@ label,.muted,.card small{color:#b8b8c0}
 .pb-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #303036}
 .pb-value{color:#ff2d9a;font-weight:700;white-space:nowrap}
 
+
+.week-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.week-card{min-width:0;background:#1c1c20;border:1px solid #414149;border-radius:14px;padding:12px 5px;color:#f7f7fa;text-align:center}
+.week-card strong{display:block;font-size:15px}.week-card span{display:block;color:#f39acb;font-size:11px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week-card.selected{border:2px solid #ff2d9a;background:#321126;box-shadow:0 0 0 1px #ff2d9a33}
+.gym-hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.gym-hero h2{margin:5px 0}.gym-hero small{letter-spacing:1.5px;color:#ff83c2}.gym-stats{display:flex;gap:8px}.gym-stats span{background:#242429;border:1px solid #414149;border-radius:12px;padding:9px;text-align:center;font-size:11px}.gym-stats b{display:block;font-size:18px;color:#ff5ab0}
+
+.workout-thumb{width:76px;height:64px;flex:0 0 76px;border-radius:10px;overflow:hidden;background:#321126;display:flex;align-items:center;justify-content:center}.workout-thumb svg{width:100%;height:100%;object-fit:contain}.workout-thumb span{font-size:27px}.workout-head{gap:10px}
 </style>
 </head>
 <body>
@@ -189,6 +197,8 @@ try{
  data=Object.assign({},initial,saved);
  if(!data.done)data.done={};
  if(!data.weights)data.weights={};
+ if(!Array.isArray(data.restDays))data.restDays=[];
+ if(!Number.isInteger(Number(data.day))||Number(data.day)<0||Number(data.day)>6)data.day=0;
  if(!Array.isArray(data.food))data.food=[];
  if(!Array.isArray(data.weighins))data.weighins=[];
  if(!Array.isArray(data.workouts))data.workouts=[];
@@ -196,13 +206,6 @@ try{
  if(!Array.isArray(data.exerciseLogs))data.exerciseLogs=[];
  if(!Array.isArray(data.favorites))data.favorites=[];
  if(!Array.isArray(data.customWorkouts))data.customWorkouts=[];
- if(!Array.isArray(data.healthLogs))data.healthLogs=[];
- if(!Array.isArray(data.mealPlans))data.mealPlans=[];
- if(!Array.isArray(data.goals))data.goals=[];
- if(!Array.isArray(data.progressPhotos))data.progressPhotos=[];
- if(!data.day||!Number.isInteger(Number(data.day))||Number(data.day)<0||Number(data.day)>=4)data.day=0;
- if(!Number.isFinite(Number(data.weight)))data.weight=initial.weight;
- if(!Number.isFinite(Number(data.steps)))data.steps=0;
 }catch(e){data={...initial};}
 let page="home",timerSeconds=60,timerInterval=null;
 const plans=[
@@ -225,7 +228,10 @@ const plans=[
  ["Sit-to-stand","2 × 12"],["Glute bridge","2 × 12"],
  ["Seated leg curl","2 × 12"],["Leg extension","2 × 12"],
  ["Seated cable row","2 × 12"],["Calf raises","2 × 15"],
- ["Dead bug","2 × 8 each side"]]}
+ ["Dead bug","2 × 8 each side"]]},
+ {day:"Friday",name:"Rest day",items:[]},
+ {day:"Saturday",name:"Rest day",items:[]},
+ {day:"Sunday",name:"Rest day",items:[]}
 ];
 const library=[
  ["Leg press","Legs","Sit comfortably with your back supported. Place feet about hip-width apart, lower only as far as comfortable, then press without locking your knees."],
@@ -465,7 +471,7 @@ function workoutSetSummary(item){
  return `${done}/${item.sets.length} sets completed${details?" · "+details:""}`;
 }
 
-function renderCore(){
+function render(){
  const app=document.getElementById("app");
  if(page!=="gym")stopTimer();
  if(page==="home"){
@@ -478,7 +484,7 @@ function renderCore(){
   <div class="card tap-card" role="button" tabindex="0" data-go="progress" aria-label="Open steps and progress"><small>DAILY STEPS</small><strong>${Number(data.steps).toLocaleString()} / ${Number(data.stepTarget).toLocaleString()}</strong><span class="card-hint">Tap to update steps ↗</span></div>
   </div>
   <h2>Today's training</h2>
-  ${box(plans[data.day].day+" – "+plans[data.day].name,`<p class="muted">Your scheduled workout</p><button class="primary" id="openGym">Open workout</button>`)}
+  ${box(plans[data.day].day+" – "+(data.restDays.includes(data.day)?"Rest day":plans[data.day].name),`<p class="muted">Your selected day</p><button class="primary" id="openGym">Open workout</button>`)}
   <h2>Daily checklist</h2>
   ${box("Your daily targets",["Food logged","Protein target reached","Step target reached","Water logged","Workout completed"].map((x,i)=>{
    const checks=[t.cal>0,t.protein>=data.proteinTarget,data.steps>=data.stepTarget,data.water>0,data.workouts.some(w=>w.date===date())];
@@ -500,10 +506,14 @@ function renderCore(){
   const totalSets=items.reduce((n,x)=>n+x.sets.length,0);
   const finishedSets=items.reduce((n,x)=>n+x.sets.filter(s=>s.done).length,0);
   const exerciseOptions=library.map((x,i)=>`<option value="${i}">${esc(x[0])} · ${esc(x[1])}</option>`).join("");
-  app.innerHTML=`<h2>Your four-day programme</h2>
-  <div class="notice">Start gently. Use comfortable ranges and light resistance. Do not push through pain. Stop if an exercise causes pain, dizziness or unusual breathlessness.</div>
-  <div style="margin-top:13px">${plans.map((x,i)=>`<button class="day ${i===data.day?"selected":""}" data-day="${i}"><strong>${x.day}</strong><br><small>${x.name}</small></button>`).join("")}</div>
-  ${box(p.name,`<div class="muted">${p.day} · Your editable workout</div>
+  const isRestDay=!customActive&&data.restDays.includes(data.day);
+  app.innerHTML=`<h2>Your weekly training</h2>
+  <div class="notice">Train on any day that suits you. Rest days are flexible. Start gently, use comfortable ranges and light resistance, and stop if an exercise causes pain, dizziness or unusual breathlessness.</div>
+  <div class="week-grid">${plans.map((x,i)=>`<button class="week-card ${i===data.day?"selected":""}" data-day="${i}"><strong>${x.day.slice(0,3)}</strong><span>${data.restDays.includes(i)?"Rest":(data.gymPlans&&data.gymPlans[String(i)]&&data.gymPlans[String(i)].length?data.gymPlans[String(i)].length+" exercises":(x.items.length?x.items.length+" exercises":"Add workout"))}</span></button>`).join("")}</div>
+  ${box(`<div class="gym-hero"><div><small>${p.day.toUpperCase()} WORKOUT</small><h2>${esc(isRestDay?"Recovery day":p.name)}</h2><p class="muted">${isRestDay?"Take a break or choose to train today.":"Your editable workout · Exercise cards with quick access to sets"}</p></div><div class="gym-stats"><span><b>${isRestDay?0:items.length}</b> exercises</span><span><b>${isRestDay?0:totalSets}</b> sets</span></div></div>
+  <button class="primary" id="toggleRest" style="width:100%;margin:10px 0">${isRestDay?"＋ Make this a training day":"☾ Mark as rest day"}</button>
+  ${isRestDay?`<p class="muted">This day is marked as rest. You can switch it back to a training day at any time.</p>`:`<button class="primary" id="startWorkout" style="width:100%;margin:4px 0 14px">▶ Start workout</button>`}
+  <div class="muted">${p.day} · Your editable workout</div>
   <div class="workout-summary">${doneCount} of ${items.length} exercises complete · ${finishedSets} of ${totalSets} sets complete</div>
   <div class="progress"><div style="width:${totalSets?Math.round(finishedSets/totalSets*100):0}%;background:#ff2d9a"></div></div>
   ${items.map((item,i)=>{
@@ -513,7 +523,8 @@ function renderCore(){
     <summary style="list-style:none;cursor:pointer">
      <div class="workout-head">
       <input class="exercise-tick" type="checkbox" aria-label="Mark ${esc(item.name)} complete" data-exercise-complete="${i}" ${item.completed?"checked":""}>
-      <div class="exercise-title"><strong>${esc(item.name)}</strong><small>${summary} · Tap to view sets</small></div>
+      <div class="workout-thumb">${(()=>{const m=library.find(x=>x[0].toLowerCase()===item.name.toLowerCase());return m&&window.exerciseMovementVisual?window.exerciseMovementVisual(m[0],m[1]):"<span>🏋️</span>";})()}</div>
+      <div class="exercise-title"><strong>${esc(item.name)}</strong><small>${summary} · Tap for sets and demo</small></div>
       <span style="color:#ff2d9a;font-size:20px">⌄</span>
      </div>
     </summary>
@@ -543,7 +554,11 @@ function renderCore(){
   <button class="primary" id="finish" style="width:100%;margin-top:16px">Save completed session</button>`)}
   ${box("Rest timer",`<div class="timer" id="timer">60 seconds</div><div class="row"><button class="secondary" id="rest60">60 sec</button><button class="secondary" id="rest90">90 sec</button><button class="secondary" id="rest120">2 min</button></div><button class="secondary" id="stopTimer" style="width:100%;margin-top:8px">Stop timer</button>`)}
   <p class="muted">Your sets, reps, weights, exercise swaps and additions save automatically on this device. Tap an exercise to open or close its set details.</p>`;
-  app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{data.day=Number(b.dataset.day);save();render();});
+  app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{data.day=Number(b.dataset.day);data.activeCustomWorkout=null;save();render();});
+  const restButton=document.getElementById("toggleRest");
+  if(restButton)restButton.onclick=()=>{if(data.restDays.includes(data.day)){data.restDays=data.restDays.filter(x=>x!==data.day);}else{data.restDays.push(data.day);}save();render();};
+  const startButton=document.getElementById("startWorkout");
+  if(startButton)startButton.onclick=()=>{const first=app.querySelector("[data-workout-item]");if(first){first.open=true;first.scrollIntoView({behavior:"smooth",block:"center"});}else{document.getElementById("addWorkoutExercise")?.focus();}};
   app.querySelectorAll("[data-exercise-complete]").forEach(b=>b.onclick=e=>{
    e.stopPropagation();
    const item=items[Number(b.dataset.exerciseComplete)];
@@ -862,14 +877,6 @@ function renderCore(){
   ${box("Ask your ChatGPT coach",`<p class="muted">Ask about exercise technique, food, training adjustments or your progress.</p><button class="primary" id="chat">Open coaching conversation</button>`)}
   <div class="notice">Your coaching conversation opens in ChatGPT. This free app does not contain a paid AI API.</div>`;
   document.getElementById("chat").onclick=()=>window.open("https://chatgpt.com/","_blank");
- }
-}
-function render(){
- try{renderCore();}
- catch(err){
-  console.error("My Gym Coach display error:",err);
-  const app=document.getElementById("app");
-  if(app) app.innerHTML=`<section class="panel"><h2>We're fixing this screen</h2><p class="muted">Your saved information has not been deleted. Please refresh the app and, if this message remains, send a screenshot to ChatGPT.</p><button class="primary" onclick="location.reload()">Refresh app</button></section>`;
  }
 }
 render();
