@@ -958,9 +958,12 @@ function render(){
   const photoInput=document.getElementById("mealPhoto");
   photoInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),scale=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);mealPhotoData=c.toDataURL("image/jpeg",.65);document.getElementById("mealPhotoPreview").innerHTML=`<img src="${mealPhotoData}" alt="Meal preview" style="width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px">`;};img.src=reader.result;};reader.readAsDataURL(f);};
   const lookupButton=document.getElementById("searchFoodDB");
-  lookupButton.onclick=async()=>{
-   const query=document.getElementById("foodLookup").value.trim();
-   const resultsBox=document.getElementById("foodLookupResults");
+  const foodSearchInput=document.getElementById("foodLookup");
+  const resultsBox=document.getElementById("foodLookupResults");
+  let foodSearchTimer=null,foodSearchSequence=0;
+  const runFoodSearch=async(query)=>{
+   query=query.trim();
+   const sequence=++foodSearchSequence;
    if(query.length<2){alert("Type at least two letters of the food or product name.");return;}
    lookupButton.disabled=true;lookupButton.textContent="Searching…";resultsBox.innerHTML='<p class="muted">Searching the food database…</p>';
    try{
@@ -973,6 +976,7 @@ function render(){
     if(!contentType.includes("json"))throw new Error("Food database returned an unexpected response (not JSON).");
     const result=await response.json();
     if(!result||!Array.isArray(result.products))throw new Error("Food database response was incomplete.");
+    if(sequence!==foodSearchSequence)return;
     const products=(result.products||[]).filter(p=>p.product_name&&p.nutriments&&(
       p.nutriments["energy-kcal_100g"]!=null||p.nutriments["energy-kcal_value"]!=null||p.nutriments["energy_100g"]!=null
     ));
@@ -982,24 +986,40 @@ function render(){
      const p=products[Number(button.dataset.foodResult)],n=p.nutriments||{};
      const kcal=n["energy-kcal_100g"]??n["energy-kcal_value"]??(n["energy_100g"]!=null?Number(n["energy_100g"])/4.184:null);
      const fields=[kcal,n.proteins_100g,n.fiber_100g??n.fibers_100g,n.carbohydrates_100g,n.fat_100g];
-     if(fields.some(v=>v===null||v===undefined||!Number.isFinite(Number(v)))){alert("This product does not have all five nutrition values. Please use its packet label to complete the missing values.");}
-     document.getElementById("meal").value=[p.brands,p.product_name].filter(Boolean).join(" ");
      const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
-     ids.forEach((id,i)=>{if(fields[i]!==null&&fields[i]!==undefined&&Number.isFinite(Number(fields[i])))document.getElementById(id).value=Number(fields[i]);});
+     const labels=["Calories","Protein","Fibre","Carbohydrates","Fat"];
+     document.getElementById("meal").value=[p.brands,p.product_name].filter(Boolean).join(" ");
+     ids.forEach((id,i)=>{
+      const value=fields[i];
+      document.getElementById(id).value=(value!==null&&value!==undefined&&Number.isFinite(Number(value)))?Number(value):"";
+     });
      document.getElementById("foodState").value="as-sold";
-     resultsBox.innerHTML=`<p style="color:#ff8bc4;font-size:13px">✓ Selected ${esc(p.product_name)}. Nutrition values loaded per 100g as sold. Check the packet before saving.</p>`;
+     const missing=fields.map((v,i)=>(v===null||v===undefined||!Number.isFinite(Number(v)))?labels[i]:null).filter(Boolean);
+     resultsBox.innerHTML=`<p style="color:#ff8bc4;font-size:13px">✓ Selected ${esc(p.product_name)}. Available values loaded per 100g as sold.</p>`+
+      (missing.length?`<p class="muted" style="font-size:12px">Not supplied by the database: <strong>${missing.join(", ")}</strong>. Check the packet and fill in these fields before calculating. Blank means unknown, not zero.</p>`:'<p class="muted" style="font-size:12px">All five nutrition values were supplied. Check them against the packet before saving.</p>');
+      document.getElementById("foodCalcMessage").textContent="Enter your portion weight. Complete any blank nutrition values from the packet; blank values are unknown, not zero.";
     });
    }catch(err){
+    if(sequence!==foodSearchSequence)return;
     const detail=(err&&err.message)||"Unknown connection error";
     resultsBox.innerHTML='<p class="muted">Food database connection failed: '+esc(detail)+'. If this says “Failed to fetch” or mentions CORS, the browser or database is blocking the direct connection. You can still enter packet values manually while we add a reliable connection method.</p><p><a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts website</a></p>';
    }
-   finally{lookupButton.disabled=false;lookupButton.textContent="Search database";}
+   finally{if(sequence===foodSearchSequence){lookupButton.disabled=false;lookupButton.textContent="Search database";}}
   };
+  lookupButton.onclick=()=>runFoodSearch(foodSearchInput.value);
+  foodSearchInput.addEventListener("input",()=>{
+   clearTimeout(foodSearchTimer);
+   const query=foodSearchInput.value.trim();
+   foodSearchSequence++;
+   if(query.length<2){resultsBox.innerHTML=query.length?'<p class="muted">Type one more character to search.</p>':"";return;}
+   resultsBox.innerHTML='<p class="muted">Filtering foods…</p>';
+   foodSearchTimer=setTimeout(()=>runFoodSearch(query),450);
+  });
   document.getElementById("calculateFood").onclick=()=>{
    const grams=Number(document.getElementById("foodGrams").value);
    const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
    const vals=ids.map(id=>document.getElementById(id).value.trim()===""?null:Number(document.getElementById(id).value));
-   if(!Number.isFinite(grams)||grams<=0||vals.some(v=>v===null||!Number.isFinite(v)||v<0)){alert("Enter a portion weight and all five valid nutrition values per 100g.");return;}
+   if(!Number.isFinite(grams)||grams<=0||vals.some(v=>v===null||!Number.isFinite(v)||v<0)){alert("Enter the portion weight and complete every missing nutrition value from the packet. Unknown values must not be treated as zero.");return;}
    const factor=grams/100,rounded=v=>Math.round(v*factor*10)/10;
    ["cal","protein","fibre","carbs","fat"].forEach((id,i)=>document.getElementById(id).value=rounded(vals[i]));
    const stateLabel={raw:"raw",cooked:"cooked","as-sold":"as sold"}[document.getElementById("foodState").value];
