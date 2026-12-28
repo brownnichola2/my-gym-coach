@@ -964,10 +964,15 @@ function render(){
    if(query.length<2){alert("Type at least two letters of the food or product name.");return;}
    lookupButton.disabled=true;lookupButton.textContent="Searching…";resultsBox.innerHTML='<p class="muted">Searching the food database…</p>';
    try{
-    const url="https://world.openfoodfacts.org/cgi/search.pl?search_terms="+encodeURIComponent(query)+"&search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,quantity,code,nutriments";
-    const response=await fetch(url,{headers:{"Accept":"application/json"}});
-    if(!response.ok)throw new Error("Food database unavailable");
+    const params=new URLSearchParams({search_terms:query,search_simple:"1",action:"process",json:"1",page_size:"8",fields:"product_name,brands,quantity,code,nutriments"});
+    const url="https://world.openfoodfacts.org/cgi/search.pl?"+params.toString();
+    // Keep this a simple cross-origin GET: custom headers can trigger a browser preflight.
+    const response=await fetch(url,{method:"GET",mode:"cors",cache:"no-store"});
+    if(!response.ok)throw new Error("Open Food Facts returned HTTP "+response.status);
+    const contentType=response.headers.get("content-type")||"";
+    if(!contentType.includes("json"))throw new Error("Food database returned an unexpected response (not JSON).");
     const result=await response.json();
+    if(!result||!Array.isArray(result.products))throw new Error("Food database response was incomplete.");
     const products=(result.products||[]).filter(p=>p.product_name&&p.nutriments&&(
       p.nutriments["energy-kcal_100g"]!=null||p.nutriments["energy-kcal_value"]!=null||p.nutriments["energy_100g"]!=null
     ));
@@ -984,7 +989,10 @@ function render(){
      document.getElementById("foodState").value="as-sold";
      resultsBox.innerHTML=`<p style="color:#ff8bc4;font-size:13px">✓ Selected ${esc(p.product_name)}. Nutrition values loaded per 100g as sold. Check the packet before saving.</p>`;
     });
-   }catch(err){resultsBox.innerHTML='<p class="muted">Could not reach the food database just now. Check your internet connection or enter the packet values manually.</p>';}
+   }catch(err){
+    const detail=(err&&err.message)||"Unknown connection error";
+    resultsBox.innerHTML='<p class="muted">Food database connection failed: '+esc(detail)+'. If this says “Failed to fetch” or mentions CORS, the browser or database is blocking the direct connection. You can still enter packet values manually while we add a reliable connection method.</p><p><a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts website</a></p>';
+   }
    finally{lookupButton.disabled=false;lookupButton.textContent="Search database";}
   };
   document.getElementById("calculateFood").onclick=()=>{
