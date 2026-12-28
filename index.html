@@ -27,7 +27,7 @@ nav span{font-size:19px}
 button.primary{background:#ff2d9a;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:bold}
 button.secondary{background:#242429;border:1px solid #45454d;border-radius:9px;padding:9px;color:#ffd1e8}
 button:disabled{opacity:.5}
-input,select{padding:11px;border:1px solid #3b3b42;border-radius:9px;font:inherit;max-width:100%;background:white;color:#f5f5f7}
+input,select{padding:11px;border:1px solid #3b3b42;border-radius:9px;font:inherit;max-width:100%;background:#202024;color:#f5f5f7}
 input[type=number]{width:100%}
 label{display:block;font-size:12px;color:#b8b8c0;margin:9px 0 5px}
 .row{display:flex;gap:9px;align-items:center}
@@ -38,15 +38,15 @@ label{display:block;font-size:12px;color:#b8b8c0;margin:9px 0 5px}
 .exercise small{display:block;color:#a6a6ae;margin-top:4px}
 .exercise input{width:75px;padding:8px}
 .exercise input[type=checkbox]{width:20px;height:20px;accent-color:#ff2d9a}
-.day{width:100%;text-align:left;border:1px solid #303036;background:white;border-radius:12px;padding:13px;margin-bottom:8px}
+.day{width:100%;text-align:left;border:1px solid #38383e;background:#171719;color:#f5f5f7;border-radius:12px;padding:13px;margin-bottom:8px}
 .day.selected{border:2px solid #ff2d9a}
 .progress{height:9px;background:#242429;border-radius:10px;overflow:hidden;margin:9px 0}
 .progress div{height:100%;background:#26956a;width:0}
 .entry{padding:10px 0;border-bottom:1px solid #303036;font-size:14px}
-.notice{background:#242429;border-radius:11px;padding:12px;color:#333333;font-size:12px;line-height:1.5}
-.timer{font-size:42px;font-weight:bold;text-align:center;padding:12px;color:#080808}
+.notice{background:#242429;border:1px solid #38383e;border-radius:11px;padding:12px;color:#e4e4e7;font-size:12px;line-height:1.5}
+.timer{font-size:42px;font-weight:bold;text-align:center;padding:12px;color:#ff2d9a}
 .smallbtn{padding:7px 9px;font-size:12px}
-.tag{display:inline-block;background:#242429;color:#333333;border-radius:20px;padding:4px 8px;font-size:11px}
+.tag{display:inline-block;background:#242429;color:#ffd1e8;border-radius:20px;padding:4px 8px;font-size:11px}
 
 /* Black and hot-pink premium theme */
 body{background:#080808;color:#f5f5f7}
@@ -61,6 +61,27 @@ label,.muted,.card small{color:#b8b8c0}
 .exercise{border-color:#303036}
 .exercise small{color:#a6a6ae}
 .exercise input[type=checkbox]{accent-color:#ff2d9a}
+
+/* Interactive workout tracker */
+.workout-exercise{background:#171719;border:1px solid #38383e;border-radius:13px;padding:12px;margin:10px 0}
+.workout-exercise.completed{border-color:#ff2d9a}
+.workout-head{display:flex;align-items:center;gap:10px}
+.workout-head .exercise-tick{width:24px;height:24px;accent-color:#ff2d9a;flex:0 0 24px}
+.workout-head .exercise-title{flex:1;min-width:0}
+.workout-head .exercise-title strong{display:block;font-size:15px}
+.workout-head .exercise-title small{display:block;color:#b8b8c0;margin-top:4px}
+.workout-head button{flex:0 0 auto}
+.workout-details{border-top:1px solid #38383e;margin-top:12px;padding-top:10px}
+.set-row{display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 28px;gap:7px;align-items:center;margin:8px 0}
+.set-row input{width:100%;min-width:0;padding:9px 6px;text-align:center}
+.set-row input[type=checkbox]{width:20px;height:20px;accent-color:#ff2d9a}
+.set-label{font-size:12px;color:#b8b8c0}
+.workout-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.workout-actions button{flex:1}
+.workout-add{display:flex;gap:8px;align-items:center}
+.workout-add select{flex:1;min-width:0}
+.workout-summary{color:#ff8bc5;font-size:12px;margin-top:5px}
+
 </style>
 </head>
 <body>
@@ -333,6 +354,32 @@ function startTimer(seconds){
  }
  tick();timerInterval=setInterval(tick,1000);
 }
+
+function getWorkoutItems(dayIndex){
+ if(!data.gymPlans)data.gymPlans={};
+ const key=String(dayIndex);
+ if(!Array.isArray(data.gymPlans[key])){
+  data.gymPlans[key]=plans[dayIndex].items.map((item,i)=>{
+   const match=String(item[1]).match(/^(\d+)\s*[×x]\s*(\d+)/i);
+   const count=match?Number(match[1]):2;
+   const reps=match?Number(match[2]):10;
+   const oldWeight=data.weights[dayIndex+"-"+i]||"";
+   return {id:"d"+dayIndex+"e"+i,name:item[0],sets:Array.from({length:count},()=>({weight:oldWeight,reps:String(reps),done:false})),completed:false,extra:false};
+  });
+ }
+ data.gymPlans[key].forEach((item,i)=>{
+  if(!Array.isArray(item.sets))item.sets=[{weight:"",reps:"10",done:false},{weight:"",reps:"10",done:false}];
+  if(typeof item.completed!=="boolean")item.completed=false;
+  if(!item.id)item.id="d"+dayIndex+"e"+i;
+ });
+ return data.gymPlans[key];
+}
+function workoutSetSummary(item){
+ const done=item.sets.filter(s=>s.done).length;
+ const details=item.sets.map((s,i)=>`Set ${i+1}: ${s.weight!==""?esc(s.weight)+" kg":"—"} × ${esc(s.reps||"—")} reps`).join(" · ");
+ return `${done}/${item.sets.length} sets completed${details?" · "+details:""}`;
+}
+
 function render(){
  const app=document.getElementById("app");
  if(page!=="gym")stopTimer();
@@ -357,23 +404,111 @@ function render(){
  }
  if(page==="gym"){
   const p=plans[data.day];
+  const items=getWorkoutItems(data.day);
+  const doneCount=items.filter(x=>x.completed).length;
+  const totalSets=items.reduce((n,x)=>n+x.sets.length,0);
+  const finishedSets=items.reduce((n,x)=>n+x.sets.filter(s=>s.done).length,0);
+  const exerciseOptions=library.map((x,i)=>`<option value="${i}">${esc(x[0])} · ${esc(x[1])}</option>`).join("");
   app.innerHTML=`<h2>Your four-day programme</h2>
   <div class="notice">Start gently. Use comfortable ranges and light resistance. Do not push through pain. Stop if an exercise causes pain, dizziness or unusual breathlessness.</div>
   <div style="margin-top:13px">${plans.map((x,i)=>`<button class="day ${i===data.day?"selected":""}" data-day="${i}"><strong>${x.day}</strong><br><small>${x.name}</small></button>`).join("")}</div>
-  ${box(p.name,`<div class="muted">${p.day} · Beginner return programme</div>
-  ${p.items.map((x,i)=>{
-   const k=data.day+"-"+i;
-   return `<div class="exercise"><div class="row"><div><strong>${esc(x[0])}</strong><small>${esc(x[1])}</small></div><input type="number" min="0" step=".5" aria-label="Weight in kg for ${esc(x[0])}" placeholder="kg" value="${esc(data.weights[k]||"")}" data-weight="${k}"><input type="checkbox" aria-label="Completed ${esc(x[0])}" ${data.done[k]?"checked":""} data-done="${k}"></div><button class="secondary smallbtn" data-log="${esc(x[0])}">Log sets & reps</button></div>`;
+  ${box(p.name,`<div class="muted">${p.day} · Your editable workout</div>
+  <div class="workout-summary">${doneCount} of ${items.length} exercises complete · ${finishedSets} of ${totalSets} sets complete</div>
+  <div class="progress"><div style="width:${totalSets?Math.round(finishedSets/totalSets*100):0}%;background:#ff2d9a"></div></div>
+  ${items.map((item,i)=>{
+   const completedSets=item.sets.filter(s=>s.done).length;
+   const summary=item.completed?"Exercise completed":`${completedSets}/${item.sets.length} sets completed`;
+   return `<details class="workout-exercise ${item.completed?"completed":""}" data-workout-item="${i}">
+    <summary style="list-style:none;cursor:pointer">
+     <div class="workout-head">
+      <input class="exercise-tick" type="checkbox" aria-label="Mark ${esc(item.name)} complete" data-exercise-complete="${i}" ${item.completed?"checked":""}>
+      <div class="exercise-title"><strong>${esc(item.name)}</strong><small>${summary} · Tap to view sets</small></div>
+      <span style="color:#ff2d9a;font-size:20px">⌄</span>
+     </div>
+    </summary>
+    <div class="workout-details">
+     <label>Swap this exercise</label>
+     <select data-swap-exercise="${i}" aria-label="Replace ${esc(item.name)}">
+      <option value="">Choose a replacement…</option>${exerciseOptions}
+     </select>
+     <div class="set-row" style="font-weight:bold"><span class="set-label">Set</span><span class="set-label">Weight (kg)</span><span class="set-label">Reps</span><span class="set-label">Done</span></div>
+     ${item.sets.map((set,j)=>`<div class="set-row">
+      <span class="set-label">${j+1}</span>
+      <input type="number" min="0" step="0.5" placeholder="kg" value="${esc(set.weight)}" data-set-weight="${i}-${j}" aria-label="Set ${j+1} weight for ${esc(item.name)}">
+      <input type="number" min="0" step="1" placeholder="reps" value="${esc(set.reps)}" data-set-reps="${i}-${j}" aria-label="Set ${j+1} reps for ${esc(item.name)}">
+      <input type="checkbox" ${set.done?"checked":""} data-set-done="${i}-${j}" aria-label="Set ${j+1} complete for ${esc(item.name)}">
+     </div>`).join("")}
+     <div class="workout-actions">
+      <button class="secondary smallbtn" data-add-set="${i}">+ Add set</button>
+      ${item.sets.length>1?`<button class="secondary smallbtn" data-remove-set="${i}">Remove last set</button>`:""}
+      <button class="secondary smallbtn" data-remove-exercise="${i}">Remove exercise</button>
+     </div>
+    </div>
+   </details>`;
   }).join("")}
-  <button class="primary" id="finish">Save completed session</button>`)}
+  <label style="margin-top:16px">Add another exercise</label>
+  <div class="workout-add"><select id="addWorkoutExercise"><option value="">Choose from exercise library…</option>${exerciseOptions}</select><button class="primary" id="addWorkout">Add</button></div>
+  <button class="primary" id="finish" style="width:100%;margin-top:16px">Save completed session</button>`)}
   ${box("Rest timer",`<div class="timer" id="timer">60 seconds</div><div class="row"><button class="secondary" id="rest60">60 sec</button><button class="secondary" id="rest90">90 sec</button><button class="secondary" id="rest120">2 min</button></div><button class="secondary" id="stopTimer" style="width:100%;margin-top:8px">Stop timer</button>`)}
-  <p class="muted">Tick exercises as you complete them. Weight entries retain the original app's saved structure.</p>`;
+  <p class="muted">Your sets, reps, weights, exercise swaps and additions save automatically on this device. Tap an exercise to open or close its set details.</p>`;
   app.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{data.day=Number(b.dataset.day);save();render();});
-  app.querySelectorAll("[data-weight]").forEach(b=>b.onchange=()=>{data.weights[b.dataset.weight]=b.value;save();});
-  app.querySelectorAll("[data-done]").forEach(b=>b.onchange=()=>{data.done[b.dataset.done]=b.checked;save();});
-  app.querySelectorAll("[data-log]").forEach(b=>b.onclick=()=>logExercise(b.dataset.log));
+  app.querySelectorAll("[data-exercise-complete]").forEach(b=>b.onclick=e=>{
+   e.stopPropagation();
+   const item=items[Number(b.dataset.exerciseComplete)];
+   item.completed=b.checked;
+   if(b.checked)item.sets.forEach(s=>s.done=true);
+   save();render();
+  });
+  app.querySelectorAll("[data-swap-exercise]").forEach(sel=>sel.onchange=()=>{
+   if(sel.value==="")return;
+   const i=Number(sel.dataset.swapExercise),choice=library[Number(sel.value)];
+   items[i].name=choice[0];
+   items[i].completed=false;
+   items[i].sets=items[i].sets.map(s=>({weight:"",reps:s.reps||"10",done:false}));
+   save();render();
+  });
+  app.querySelectorAll("[data-set-weight]").forEach(input=>input.onchange=()=>{
+   const [i,j]=input.dataset.setWeight.split("-").map(Number);
+   items[i].sets[j].weight=input.value;save();
+  });
+  app.querySelectorAll("[data-set-reps]").forEach(input=>input.onchange=()=>{
+   const [i,j]=input.dataset.setReps.split("-").map(Number);
+   items[i].sets[j].reps=input.value;save();
+  });
+  app.querySelectorAll("[data-set-done]").forEach(input=>input.onchange=()=>{
+   const [i,j]=input.dataset.setDone.split("-").map(Number);
+   items[i].sets[j].done=input.checked;
+   items[i].completed=items[i].sets.every(s=>s.done);
+   save();render();
+  });
+  app.querySelectorAll("[data-add-set]").forEach(b=>b.onclick=()=>{
+   const item=items[Number(b.dataset.addSet)];
+   item.sets.push({weight:"",reps:item.sets[item.sets.length-1]?.reps||"10",done:false});
+   save();render();
+   const card=app.querySelectorAll("[data-workout-item]")[Number(b.dataset.addSet)];
+   if(card)card.open=true;
+  });
+  app.querySelectorAll("[data-remove-set]").forEach(b=>b.onclick=()=>{
+   const item=items[Number(b.dataset.removeSet)];
+   if(item.sets.length>1)item.sets.pop();
+   item.completed=item.sets.every(s=>s.done);save();render();
+  });
+  app.querySelectorAll("[data-remove-exercise]").forEach(b=>b.onclick=()=>{
+   const i=Number(b.dataset.removeExercise);
+   if(confirm("Remove "+items[i].name+" from this day's workout?")){items.splice(i,1);save();render();}
+  });
+  document.getElementById("addWorkout").onclick=()=>{
+   const sel=document.getElementById("addWorkoutExercise");
+   if(sel.value===""){alert("Choose an exercise first.");return;}
+   const choice=library[Number(sel.value)];
+   items.push({id:"extra"+Date.now(),name:choice[0],sets:[{weight:"",reps:"10",done:false},{weight:"",reps:"10",done:false}],completed:false,extra:true});
+   save();render();
+   const cards=app.querySelectorAll("[data-workout-item]");
+   if(cards.length)cards[cards.length-1].open=true;
+  };
   document.getElementById("finish").onclick=()=>{
-   data.workouts.push({date:date(),day:p.day,name:p.name});
+   const session={date:date(),day:p.day,name:p.name,exercises:items.map(x=>({name:x.name,sets:x.sets.map(s=>({...s})),completed:x.completed}))};
+   data.workouts.push(session);
    save();alert("Workout saved! Well done.");render();
   };
   document.getElementById("rest60").onclick=()=>startTimer(60);
@@ -385,7 +520,7 @@ function render(){
   const categories=["Legs","Glutes","Back","Chest","Shoulders and arms","Core","Calves","Kettlebells and dumbbells","Dumbbell exercises","Bodyweight exercises","Sled and conditioning","Cardio and warm-ups","Abs and core","Nautilus machines"];
   app.innerHTML=`
   <p class="muted" style="margin:0 0 8px">Search by exercise, machine, brand or muscle group.</p>
-  <input id="exerciseSearch" type="search" placeholder="Search exercises or machines…" aria-label="Search exercises or machines" style="position:sticky;top:0;z-index:5;width:100%;padding:14px;border:2px solid #ff2d9a;border-radius:12px;font-size:16px;margin:0 0 16px;background:white">
+  <input id="exerciseSearch" type="search" placeholder="Search exercises or machines…" aria-label="Search exercises or machines" style="position:sticky;top:0;z-index:5;width:100%;padding:14px;border:2px solid #ff2d9a;border-radius:12px;font-size:16px;margin:0 0 16px;background:#202024;color:#f5f5f7">
   <h2>Exercise library</h2>
   <p id="searchCount" class="muted" aria-live="polite">Showing all exercises</p>
   <p class="muted">Choose a section to see its exercises, instructions and logging options. Nautilus entries cover a broad range of machine types; exact models vary by club, so check the machine label and setup diagram at your gym.</p>
