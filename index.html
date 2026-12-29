@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 47</title>
+<title>My Gym Coach – Version 48</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -246,6 +246,24 @@ label,.muted,.card small{color:#b8b8c0}
 .meal-entry-main .meal-meta{display:block;color:#bdb7c0;font-size:12px;margin-top:4px}
 .meal-section-head{margin-bottom:10px}
 .meal-empty{font-size:12px;color:#96919a;padding:5px 0 2px}
+
+/* Version 48 – clearer visual progress dashboard */
+.progress-hero{background:linear-gradient(145deg,#21101b,#151518);border:1px solid #a43b70;border-radius:20px;padding:18px;margin:14px 0}
+.progress-hero .eyebrow{font-size:11px;letter-spacing:2px;color:#ff86c2;font-weight:800}
+.progress-hero .big-number{font-size:34px;font-weight:800;margin:7px 0}
+.progress-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.progress-stat{background:#171719;border:1px solid #38383e;border-radius:15px;padding:14px;min-width:0}
+.progress-stat small{display:block;color:#b8b8c0;font-size:11px;letter-spacing:1.2px;font-weight:700}
+.progress-stat strong{display:block;font-size:23px;margin-top:7px}
+.progress-chart{width:100%;height:auto;display:block;overflow:visible}
+.progress-chart-wrap{background:#111113;border:1px solid #33333a;border-radius:14px;padding:10px;margin-top:10px}
+.progress-empty{padding:20px 12px;text-align:center;color:#b8b8c0;background:#111113;border:1px dashed #45454d;border-radius:13px}
+.progress-section-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.progress-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.progress-photo-card{background:#111113;border:1px solid #38383e;border-radius:12px;padding:8px;overflow:hidden}
+.progress-photo-card img{width:100%;height:150px;object-fit:cover;border-radius:8px}
+@media(max-width:390px){.progress-stat strong{font-size:20px}.progress-photo-card img{height:120px}}
+
 </style>
 </head>
 <body>
@@ -1244,20 +1262,39 @@ function render(){
  }
 
  if(page==="progress"){
-  app.innerHTML=`<h2>Your progress</h2>
-  ${box("Log your weight",`<div class="row"><input id="newWeight" type="number" step=".1" placeholder="Weight in kg"><button class="primary" id="saveWeight">Save</button></div>`)}
-  ${box("Daily steps",`<input id="newSteps" type="number" value="${esc(data.steps)}" min="0"><button class="primary" id="saveSteps" style="margin-top:9px;width:100%">Save steps</button>`)}
-  ${box("Water intake",`<div class="row"><input id="newWater" type="number" min="0" step=".1" value="${esc(data.water)}"><span>Litres</span></div><div class="row" style="margin-top:8px"><button class="secondary" id="water250">+250 ml</button><button class="secondary" id="water500">+500 ml</button></div><button class="primary" id="saveWater" style="margin-top:9px;width:100%">Save water</button>`)}
-  ${box("Measurements",`<div class="row"><input id="measureName" placeholder="e.g. Waist"><input id="measureValue" type="number" step=".1" placeholder="cm"></div><button class="primary" id="saveMeasure" style="margin-top:9px;width:100%">Save measurement</button>${(data.measurements||[]).slice().reverse().map(x=>`<div class="entry">${esc(x.name)} · ${esc(x.value)} cm <span class="muted">${esc(x.date)}</span></div>`).join("")}`)}
-  ${box("Weight history",data.weighins.slice().reverse().map(x=>`<div class="entry">${esc(x.date)} <strong style="float:right">${esc(x.weight)} kg</strong></div>`).join("")||"<p class='muted'>Your weigh-ins will appear here.</p>")}
-  ${box("Workout history",data.workouts.length?data.workouts.slice().reverse().map((x,i)=>{const exs=x.exercises||[];const completed=exs.filter(e=>e.completed).length;const setCount=exs.reduce((n,e)=>n+(e.sets||[]).filter(s=>s.done).length,0);return `<details class="history-session"><summary><span>${esc(x.date)} · ${esc(x.name)}<span class="history-hint">Tap to see your exercises, weights and reps</span></span><span style="color:#ff2d9a;font-size:12px;white-space:nowrap">${completed}/${exs.length} done</span></summary><div style="margin-top:12px">${exs.map(ex=>`<div class="history-set"><strong>${esc(ex.name)} ${ex.completed?"✓":""}</strong>${(ex.sets||[]).map((set,j)=>`<div>Set ${j+1}: ${set.weight!==""&&set.weight!=null?esc(set.weight)+" kg":"Weight not entered"} × ${esc(set.reps||"—")} reps ${set.done?"· Completed":"· Not completed"}</div>`).join("")}</div>`).join("")}<div class="history-total">${setCount} sets marked complete · ${exs.length} exercises in this session</div></div></details>`;}).join(""):"<p class='muted'>No workouts recorded yet. Save a completed session from the Gym tab and it will appear here.</p>")}
-  ${box("Exercise personal bests",(()=>{const names=[...new Set(data.exerciseLogs.map(r=>r.name))];return names.length?names.map(name=>{const records=data.exerciseLogs.filter(r=>r.name===name);const best=Math.max(...records.map(r=>Number(r.weight)||0));const bestRecords=records.filter(r=>Number(r.weight)===best);const bestReps=Math.max(...bestRecords.map(r=>Number(r.reps)||0));return `<div class="pb-row"><strong>${esc(name)}</strong><span class="pb-value">${best} kg × ${bestReps}</span></div>`;}).join(""):"<p class='muted'>Your personal bests will appear here after you save workouts with completed sets and recorded weights.</p>";})())}`;
+  const logs=(data.weighins||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const latest=logs.length?Number(logs[logs.length-1].weight):Number(data.weight)||0;
+  const earliest=logs.length?Number(logs[0].weight):latest;
+  const change=logs.length>1?latest-earliest:0;
+  const changeLabel=logs.length>1?(change>0?"+":"")+change.toFixed(1)+" kg":"Add another weigh-in";
+  const chart=(()=>{
+   if(logs.length<2)return `<div class="progress-empty">Your weight chart will appear after you log at least two weigh-ins.</div>`;
+   const vals=logs.map(x=>Number(x.weight)).filter(Number.isFinite),min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
+   const pts=logs.map((x,i)=>({x:18+i*(264/(logs.length-1)),y:12+(max-Number(x.weight))/span*106,w:Number(x.weight)}));
+   const line=pts.map((q,i)=>(i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)).join(" ");
+   const dots=pts.map(q=>`<circle cx="${q.x}" cy="${q.y}" r="3.5" fill="#ff2d9a" stroke="#171719" stroke-width="2"/>`).join("");
+   return `<div class="progress-chart-wrap"><svg class="progress-chart" viewBox="0 0 300 145" role="img" aria-label="Weight trend chart"><line x1="18" y1="12" x2="282" y2="12" stroke="#39343a"/><line x1="18" y1="65" x2="282" y2="65" stroke="#39343a"/><line x1="18" y1="118" x2="282" y2="118" stroke="#39343a"/><path d="${line}" fill="none" stroke="#ff2d9a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}<text x="18" y="140" fill="#aaa" font-size="9">${esc(logs[0].date)}</text><text x="282" y="140" text-anchor="end" fill="#aaa" font-size="9">${esc(logs[logs.length-1].date)}</text></svg><div class="muted" style="text-align:center">${min.toFixed(1)}–${max.toFixed(1)} kg · ${logs.length} weigh-ins</div></div>`;
+  })();
+  const photos=(data.progressPhotos||[]).slice().reverse();
+  const photoHtml=photos.length?`<div class="progress-photo-grid" style="margin-top:12px">${photos.map((p,i)=>`<div class="progress-photo-card">${p.src?`<img src="${p.src}" alt="${esc(p.label||"Progress photo")}">`:""}<strong>${esc(p.label||"Progress photo")}</strong><div class="muted">${esc(p.date||"")}</div><button class="secondary smallbtn" data-photo-remove="${data.progressPhotos.length-1-i}" style="margin-top:7px">Remove</button></div>`).join("")}</div>`:`<div class="progress-empty" style="margin-top:10px">Your progress photos will appear here.</div>`;
+  app.innerHTML=`<div class="progress-section-title"><div><div class="home-eyebrow">YOUR JOURNEY</div><h2 style="margin:5px 0">Your progress</h2><p class="muted" style="margin:0">Small steps add up. Track your changes here.</p></div></div>
+  <div class="progress-hero"><div class="eyebrow">LATEST WEIGHT</div><div class="big-number">${latest.toFixed(1)} kg</div><div class="muted">${logs.length?"Last recorded weigh-in · "+esc(logs[logs.length-1].date):"Current weight · Add a weigh-in to start your trend"}</div></div>
+  <div class="progress-stat-grid"><div class="progress-stat"><small>CHANGE BETWEEN LOGGED WEIGH-INS</small><strong>${logs.length>1?(change>0?"+":"")+change.toFixed(1)+" kg":"—"}</strong></div><div class="progress-stat"><small>WEIGH-INS</small><strong>${logs.length}</strong></div><div class="progress-stat"><small>WORKOUTS SAVED</small><strong>${(data.workouts||[]).length}</strong></div><div class="progress-stat"><small>MEASUREMENTS</small><strong>${(data.measurements||[]).length}</strong></div></div>
+  ${box("Weight trend",`${chart}<div class="row" style="margin-top:12px"><input id="newWeight" type="number" step=".1" min="1" placeholder="Weight in kg"><button class="primary" id="saveWeight">Log weight</button></div>`)}
+  ${box("Daily activity",`<div class="row"><div><label>Steps today</label><input id="newSteps" type="number" value="${esc(data.steps)}" min="0"></div><div><label>Water (litres)</label><input id="newWater" type="number" min="0" step=".1" value="${esc(data.water)}"></div></div><div class="row" style="margin-top:10px"><button class="secondary" id="water250">+250 ml</button><button class="secondary" id="water500">+500 ml</button></div><button class="primary" id="saveSteps" style="width:100%;margin-top:10px">Save steps</button><button class="secondary" id="saveWater" style="width:100%;margin-top:8px">Save water</button>`)}
+  ${box("Body measurements",`<p class="muted">Record measurements over time to see changes beyond the scales.</p><div class="row"><input id="measureName" placeholder="e.g. Waist"><input id="measureValue" type="number" step=".1" placeholder="cm"></div><button class="primary" id="saveMeasure" style="width:100%;margin-top:10px">Save measurement</button>${(data.measurements||[]).slice().reverse().map(x=>`<div class="entry"><strong>${esc(x.name)}</strong> · ${esc(x.value)} cm <span class="muted">${esc(x.date)}</span></div>`).join("")||"<p class='muted'>Your saved measurements will appear here.</p>"}`)}
+  ${box("Progress photos",`<p class="muted">Keep dated photos to compare your journey over time. Photos stay in this browser on this device.</p><div class="row"><input id="photoLabel" placeholder="e.g. Front view"><label class="secondary" style="padding:10px;border-radius:9px;text-align:center">Add photo<input id="progressCamera" type="file" accept="image/*" capture="environment" style="display:none"></label></div>${photoHtml}`)}
+  ${box("Weight history",logs.slice().reverse().map(x=>`<div class="entry">${esc(x.date)} <strong style="float:right">${esc(x.weight)} kg</strong></div>`).join("")||"<p class='muted'>Your weigh-ins will appear here.</p>")}
+  ${box("Workout history",data.workouts.length?data.workouts.slice().reverse().map(x=>{const exs=x.exercises||[];const completed=exs.filter(e=>e.completed).length;const setCount=exs.reduce((n,e)=>n+(e.sets||[]).filter(s=>s.done).length,0);return `<details class="history-session"><summary><span>${esc(x.date)} · ${esc(x.name)}<span class="history-hint">Tap to see your exercises, weights and reps</span></span><span style="color:#ff2d9a;font-size:12px;white-space:nowrap">${completed}/${exs.length} done</span></summary><div style="margin-top:12px">${exs.map(ex=>`<div class="history-set"><strong>${esc(ex.name)} ${ex.completed?"✓":""}</strong>${(ex.sets||[]).map((set,j)=>`<div>Set ${j+1}: ${set.weight!==""&&set.weight!=null?esc(set.weight)+" kg":"Weight not entered"} × ${esc(set.reps||"—")} reps ${set.done?"· Completed":"· Not completed"}</div>`).join("")}</div>`).join("")}<div class="history-total">${setCount} sets marked complete · ${exs.length} exercises in this session</div></div></details>`;}).join(""):"<p class='muted'>No workouts recorded yet. Completed sessions will appear here.</p>")}
+  ${box("Exercise personal bests",(()=>{const names=[...new Set(data.exerciseLogs.map(r=>r.name))];return names.length?names.map(name=>{const records=data.exerciseLogs.filter(r=>r.name===name);const best=Math.max(...records.map(r=>Number(r.weight)||0));const bestReps=Math.max(...records.filter(r=>Number(r.weight)===best).map(r=>Number(r.reps)||0));return `<div class="entry"><strong>${esc(name)}</strong><span style="float:right;color:#ff86c2">${best} kg × ${bestReps}</span></div>`;}).join(""):"<p class='muted'>Personal bests will appear after you save workouts with recorded weights.</p>";})())}`;
   document.getElementById("saveWeight").onclick=()=>{const v=Number(document.getElementById("newWeight").value);if(v>0){data.weight=v;data.weighins.push({date:date(),weight:v});save();render();}};
   document.getElementById("saveSteps").onclick=()=>{data.steps=Math.max(0,Number(document.getElementById("newSteps").value)||0);save();render();};
   document.getElementById("water250").onclick=()=>{data.water=Math.round((Number(data.water)||0)*100+25)/100;save();render();};
   document.getElementById("water500").onclick=()=>{data.water=Math.round((Number(data.water)||0)*100+50)/100;save();render();};
   document.getElementById("saveWater").onclick=()=>{data.water=Math.max(0,Number(document.getElementById("newWater").value)||0);save();render();};
   document.getElementById("saveMeasure").onclick=()=>{const name=document.getElementById("measureName").value.trim(),value=Number(document.getElementById("measureValue").value);if(name&&value>0){data.measurements.push({date:date(),name,value});save();render();}};
+  document.getElementById("progressCamera").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;compressPhoto(f,src=>{const label=document.getElementById("photoLabel").value.trim()||"Progress photo";data.progressPhotos.push({label,date:date(),src});try{save();render();}catch(err){alert("Photo could not be saved. Try a smaller image.");}});};
+  app.querySelectorAll("[data-photo-remove]").forEach(b=>b.onclick=()=>{const idx=Number(b.dataset.photoRemove);if(confirm("Remove this progress photo?")){data.progressPhotos.splice(idx,1);save();render();}});
  }
 
  if(page==="more"){
