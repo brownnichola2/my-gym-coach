@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 44</title>
+<title>My Gym Coach – Version 45</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -188,6 +188,7 @@ label,.muted,.card small{color:#b8b8c0}
 
 
 /* Version 44 – calmer, clearer Food Diary layout */
+/* Version 45 – progressive disclosure for a simpler Food Diary */
 #app:has(#foodForm) > h2:first-child{font-size:25px;letter-spacing:-.5px;margin:8px 0 16px}
 #app:has(#foodForm) > .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}
 #app:has(#foodForm) > .cards .card{border-radius:17px;padding:15px;min-width:0;margin:0;background:linear-gradient(145deg,#1b171b,#121214);border:1px solid #39343a;box-shadow:none}
@@ -216,6 +217,19 @@ label,.muted,.card small{color:#b8b8c0}
 #app:has(#foodForm) #foodForm>label.secondary{background:#211720;border:1px solid #593149;color:#ffd1e8}
 #app:has(#foodForm) .entry{line-height:1.5}
 @media(max-width:390px){#app:has(#foodForm) > .cards{gap:8px}#app:has(#foodForm) > .cards .card{padding:12px}#app:has(#foodForm) .food-scan-actions{grid-template-columns:1fr}}
+
+
+/* Version 45 – tidy expandable advanced controls */
+.food-advanced{margin:14px 0 0;border:1px solid #45404a;border-radius:13px;background:#19171b;overflow:hidden}
+.food-advanced summary{list-style:none;cursor:pointer;padding:15px 14px;color:#ff9aca;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.food-advanced summary::-webkit-details-marker{display:none}
+.food-advanced summary:after{content:'＋';font-size:18px;color:#ff2d9a;flex:0 0 auto}
+.food-advanced[open] summary:after{content:'−'}
+.food-advanced>p,.food-advanced>.row,.food-advanced>label,.food-advanced>button{margin-left:13px;margin-right:13px}
+.food-advanced>p{margin-top:0}
+.food-advanced>.row:last-child{margin-bottom:13px}
+.food-manual{padding-bottom:4px}
+.food-manual[open]{padding-bottom:12px}
 
 </style>
 </head>
@@ -983,7 +997,7 @@ function render(){
    <div class="card"><small>CARBS</small><strong>${t.carbs} / ${data.carbsTarget}g</strong><small>${Math.max(0,data.carbsTarget-t.carbs)}g remaining</small></div>
    <div class="card"><small>FAT</small><strong>${t.fat} / ${data.fatTarget}g</strong><small>${Math.max(0,data.fatTarget-t.fat)}g remaining</small></div>
   </div>
-  ${box("Add a meal",`<form id="foodForm">
+  ${box("Add a meal",`<form id="foodForm" novalidate>
   <label>Meal or food</label><input id="meal" required placeholder="e.g. Chicken breast" style="width:100%">
   <div style="border:1px solid #49434b;border-radius:12px;padding:12px;margin:12px 0;background:#201d22">
    <strong style="color:#ff8bc4">🔎 Find food nutrition automatically</strong>
@@ -1004,16 +1018,22 @@ function render(){
     <p id="barcodeMessage" class="food-helper" aria-live="polite" style="margin-bottom:0">Camera scanning depends on browser support. Manual barcode lookup is always available when you have the digits.</p>
    </div>
    <p class="muted" style="font-size:11px">Packaged-product results are supplied by Open Food Facts and may be incomplete. Check the brand and product match against your packet.</p>
-   <strong style="color:#ff8bc4;display:block;margin-top:14px">⚖️ Weighed food calculator</strong>
-   <p class="muted" style="font-size:12px">Enter the weight you ate. Select the same raw, cooked or packaged state as the nutrition reference. Values below are filled from your selected database result, or can be entered from a label.</p>
+   <details class="food-advanced">
+    <summary>⚖️ Portion calculator &amp; advanced nutrition</summary>
+    <p class="muted" style="font-size:12px">Optional: enter the amount you ate and choose whether the nutrition reference is raw, cooked or packaged. Database values are filled in automatically, or you can enter values from the packet.</p>
    <div class="row"><div><label>Weight eaten (g)</label><input id="foodGrams" type="number" min="0.1" step="0.1" placeholder="e.g. 150"></div><div><label>Reference type</label><select id="foodState"><option value="raw">Raw</option><option value="cooked">Cooked</option><option value="as-sold">As sold / packaged</option></select></div></div>
    <label>Nutrition per 100g of selected reference</label>
    <div class="row"><div><label>Calories</label><input id="per100Cal" type="number" min="0" step="0.1" placeholder="kcal"></div><div><label>Protein (g)</label><input id="per100Protein" type="number" min="0" step="0.1" placeholder="g"></div></div>
    <div class="row"><div><label>Fibre (g)</label><input id="per100Fibre" type="number" min="0" step="0.1" placeholder="g"></div><div><label>Carbs (g)</label><input id="per100Carbs" type="number" min="0" step="0.1" placeholder="g"></div><div><label>Fat (g)</label><input id="per100Fat" type="number" min="0" step="0.1" placeholder="g"></div></div>
    <button type="button" class="secondary" id="calculateFood" style="width:100%">Calculate nutrition for my portion</button><p id="foodCalcMessage" class="muted" style="font-size:12px;margin-bottom:0">The calculator fills in the meal totals below. Raw and cooked values are kept distinct.</p>
+   </details>
   </div>
-  <div class="row"><div><label>Total calories</label><input id="cal" type="number" min="0" step="0.1" required></div><div><label>Total protein (g)</label><input id="protein" type="number" min="0" step="0.1" required></div></div>
-  <div class="row"><div><label>Fibre (g)</label><input id="fibre" type="number" min="0" step="0.1" value="0"></div><div><label>Carbs (g)</label><input id="carbs" type="number" min="0" step="0.1" value="0"></div><div><label>Fat (g)</label><input id="fat" type="number" min="0" step="0.1" value="0"></div></div>
+  <details class="food-advanced food-manual">
+   <summary>✏️ Enter or adjust nutrition manually</summary>
+   <p class="muted" style="font-size:12px">Use this if the database values need correcting or you are reading directly from a food label.</p>
+   <div class="row"><div><label>Total calories</label><input id="cal" type="number" min="0" step="0.1" required></div><div><label>Total protein (g)</label><input id="protein" type="number" min="0" step="0.1" required></div></div>
+   <div class="row"><div><label>Fibre (g)</label><input id="fibre" type="number" min="0" step="0.1" value="0"></div><div><label>Carbs (g)</label><input id="carbs" type="number" min="0" step="0.1" value="0"></div><div><label>Fat (g)</label><input id="fat" type="number" min="0" step="0.1" value="0"></div></div>
+  </details>
   <label class="secondary" style="display:block;text-align:center;padding:12px;border-radius:10px;margin-top:10px">📷 Photograph your meal<input id="mealPhoto" type="file" accept="image/*" capture="environment" style="display:none"></label><div id="mealPhotoPreview" class="food-photo-preview"></div>
   <p class="food-helper">Keep a photo with this diary entry, then confirm the meal name and nutrition. Automatic recognition of a home-cooked meal is not available in this standalone, no-server version; a photo alone cannot reliably determine ingredients or portion weights. Packaged foods can be looked up by name or barcode.</p>
   <button class="primary" style="margin-top:13px;width:100%">Save meal and nutrition</button></form>`)}
@@ -1183,6 +1203,14 @@ function render(){
   document.getElementById("foodForm").onsubmit=e=>{
    e.preventDefault();
    stopBarcodeCamera();
+   const mealName=document.getElementById("meal").value.trim();
+   const calInput=document.getElementById("cal").value.trim();
+   const proteinInput=document.getElementById("protein").value.trim();
+   if(!mealName||calInput===""||proteinInput===""||!Number.isFinite(Number(calInput))||!Number.isFinite(Number(proteinInput))){
+    document.querySelector(".food-manual").open=true;
+    alert("Enter the food name, calories and protein before saving. You can use the portion calculator or enter the values manually.");
+    return;
+   }
    const grams=Number(document.getElementById("foodGrams").value)||0;
    const state=document.getElementById("foodState").value;
    const entry={date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value),fibre:Number(document.getElementById("fibre").value)||0,carbs:Number(document.getElementById("carbs").value)||0,fat:Number(document.getElementById("fat").value)||0,photo:mealPhotoData};
