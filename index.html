@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 45</title>
+<title>My Gym Coach – Version 46</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -231,6 +231,18 @@ label,.muted,.card small{color:#b8b8c0}
 .food-manual{padding-bottom:4px}
 .food-manual[open]{padding-bottom:12px}
 
+
+/* Version 46: meal sections */
+.meal-section{border:1px solid #39343b;background:#171719;border-radius:15px;padding:13px;margin:12px 0}
+.meal-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.meal-section-head h3{margin:0;color:#ff8bc4;font-size:16px}
+.meal-section-total{font-size:12px;color:#c6c0c7;text-align:right}
+.meal-entry{display:flex;align-items:center;gap:11px;border-top:1px solid #343038;padding:11px 0}
+.meal-entry img{width:54px;height:54px;object-fit:cover;border-radius:9px;flex:0 0 54px}
+.meal-entry-main{flex:1;min-width:0}
+.meal-entry-main strong{display:block;overflow-wrap:anywhere}
+.meal-entry-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.meal-empty{font-size:12px;color:#96919a;padding:5px 0 2px}
 </style>
 </head>
 <body>
@@ -999,6 +1011,7 @@ function render(){
   </div>
   ${box("Add a meal",`<form id="foodForm" novalidate>
   <label>Meal or food</label><input id="meal" required placeholder="e.g. Chicken breast" style="width:100%">
+  <label>Meal category</label><select id="mealCategory" style="width:100%"><option value="Breakfast">Breakfast</option><option value="Lunch">Lunch</option><option value="Dinner">Dinner</option><option value="Snacks">Snacks</option></select>
   <div style="border:1px solid #49434b;border-radius:12px;padding:12px;margin:12px 0;background:#201d22">
    <strong style="color:#ff8bc4">🔎 Find food nutrition automatically</strong>
    <p class="muted" style="font-size:12px">Search the food database for a packaged product, choose the correct match, then enter how many grams you ate. You can also use the nutrition label as a fallback.</p>
@@ -1038,8 +1051,8 @@ function render(){
   <p class="food-helper">Keep a photo with this diary entry, then confirm the meal name and nutrition. Automatic recognition of a home-cooked meal is not available in this standalone, no-server version; a photo alone cannot reliably determine ingredients or portion weights. Packaged foods can be looked up by name or barcode.</p>
   <button class="primary" style="margin-top:13px;width:100%">Save meal and nutrition</button></form>`)}
   ${box("Favourite meals",(data.favoriteMeals||[]).map((m,i)=>`<div class="entry"><strong>${esc(m.meal)}</strong><br><span class="muted">${m.cal} kcal · ${m.protein}g protein · ${m.fibre||0}g fibre · ${m.carbs||0}g carbs · ${m.fat||0}g fat</span><button class="primary smallbtn" data-use-fav-meal="${i}">Add today</button> <button class="secondary smallbtn" data-remove-fav-meal="${i}">Remove favourite</button></div>`).join("")||"<p class='muted'>Save meals you eat regularly using the Favourite button on a food entry.</p>")}
-  <h2>Today's entries</h2>
-  ${box("Food logged",todayFood().map(x=>{const idx=data.food.indexOf(x);return `<div class="entry" data-edit-food="${idx}" role="button" tabindex="0" style="cursor:pointer;border:1px solid #393939;border-radius:12px;padding:12px;margin:10px 0" aria-label="Edit ${esc(x.meal)} or add a photo">${x.photo?`<img src="${x.photo}" alt="Meal photo" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:8px">`:`<div class="muted" style="padding:10px 0">📷 Tap to add a meal photo</div>`}<strong>${esc(x.meal)}</strong><br><span class="muted">${esc(x.cal)} kcal · ${esc(x.protein)}g protein · ${Number(x.fibre)||0}g fibre · ${Number(x.carbs)||0}g carbs · ${Number(x.fat)||0}g fat</span><br><span style="color:#ff8bc4;font-size:13px">Tap meal to add or change photo</span> <button class="secondary smallbtn" data-fav-meal="${idx}">${(data.favoriteMeals||[]).some(m=>m.meal===x.meal&&m.cal===x.cal&&m.protein===x.protein)?"★ Favourited":"☆ Favourite"}</button> <button class="secondary smallbtn" data-remove="${idx}">Remove</button></div>`;}).join("")||"<p class='muted'>Nothing logged yet.</p>")}`;
+  <h2>Today's meals</h2>
+  ${(()=>{const entries=todayFood();const sections=["Breakfast","Lunch","Dinner","Snacks","Uncategorised"];return sections.map(section=>{const items=entries.filter(x=>(x.category||"Uncategorised")===section);const kcal=items.reduce((a,x)=>a+(Number(x.cal)||0),0);const protein=items.reduce((a,x)=>a+(Number(x.protein)||0),0);return `<section class="meal-section"><div class="meal-section-head"><h3>${section}</h3><div class="meal-section-total">${Math.round(kcal)} kcal · ${protein.toFixed(1)}g protein</div></div>${items.length?items.map(x=>{const idx=data.food.indexOf(x);return `<div class="meal-entry" data-edit-food="${idx}" role="button" tabindex="0" style="cursor:pointer" aria-label="Edit ${esc(x.meal)} or add a photo">${x.photo?`<img src="${x.photo}" alt="Meal photo">`:`<div style="width:54px;height:54px;flex:0 0 54px;border-radius:9px;background:#28242b;display:grid;place-items:center">🍽️</div>`}<div class="meal-entry-main"><strong>${esc(x.meal)}</strong><span class="muted">${Math.round(Number(x.cal)||0)} kcal · ${(Number(x.protein)||0).toFixed(1)}g protein</span><div class="meal-entry-actions"><button class="secondary smallbtn" data-fav-meal="${idx}">${(data.favoriteMeals||[]).some(m=>m.meal===x.meal&&m.cal===x.cal&&m.protein===x.protein)?"★ Favourited":"☆ Favourite"}</button><button class="secondary smallbtn" data-remove="${idx}">Remove</button></div></div></div>`;}).join(""):`<div class="meal-empty">No ${section.toLowerCase()} logged yet.</div>`}</section>`;}).join("");})()}`;
   let mealPhotoData="";
   const photoInput=document.getElementById("mealPhoto");
   photoInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),scale=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);mealPhotoData=c.toDataURL("image/jpeg",.65);document.getElementById("mealPhotoPreview").innerHTML=`<img src="${mealPhotoData}" alt="Meal preview" style="width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin-top:8px">`;};img.src=reader.result;};reader.readAsDataURL(f);};
@@ -1213,7 +1226,7 @@ function render(){
    }
    const grams=Number(document.getElementById("foodGrams").value)||0;
    const state=document.getElementById("foodState").value;
-   const entry={date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value),fibre:Number(document.getElementById("fibre").value)||0,carbs:Number(document.getElementById("carbs").value)||0,fat:Number(document.getElementById("fat").value)||0,photo:mealPhotoData};
+   const entry={date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value),fibre:Number(document.getElementById("fibre").value)||0,carbs:Number(document.getElementById("carbs").value)||0,fat:Number(document.getElementById("fat").value)||0,photo:mealPhotoData,category:document.getElementById("mealCategory").value};
    if(grams>0){entry.grams=grams;entry.weightBasis=state;entry.calculationBasis="per-100g";}
    data.food.push(entry);
    save();render();
@@ -1223,7 +1236,7 @@ function render(){
    card.onclick=e=>{if(e.target.closest("[data-remove]"))return;choosePhoto();};
    card.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choosePhoto();}};
   });
-  app.querySelectorAll("[data-fav-meal]").forEach(b=>b.onclick=e=>{e.stopPropagation();const x=data.food[Number(b.dataset.favMeal)];if(!x)return;data.favoriteMeals=data.favoriteMeals||[];if(!data.favoriteMeals.some(m=>m.meal===x.meal&&m.cal===x.cal&&m.protein===x.protein))data.favoriteMeals.push({meal:x.meal,cal:x.cal,protein:x.protein,fibre:x.fibre||0,carbs:x.carbs||0,fat:x.fat||0,photo:x.photo||""});save();render();});
+  app.querySelectorAll("[data-fav-meal]").forEach(b=>b.onclick=e=>{e.stopPropagation();const x=data.food[Number(b.dataset.favMeal)];if(!x)return;data.favoriteMeals=data.favoriteMeals||[];if(!data.favoriteMeals.some(m=>m.meal===x.meal&&m.cal===x.cal&&m.protein===x.protein))data.favoriteMeals.push({meal:x.meal,cal:x.cal,protein:x.protein,fibre:x.fibre||0,carbs:x.carbs||0,fat:x.fat||0,photo:x.photo||"",category:x.category||"Snacks"});save();render();});
   app.querySelectorAll("[data-use-fav-meal]").forEach(b=>b.onclick=()=>{const m=data.favoriteMeals[Number(b.dataset.useFavMeal)];if(!m)return;data.food.push({date:date(),...m});save();render();});
   app.querySelectorAll("[data-remove-fav-meal]").forEach(b=>b.onclick=()=>{data.favoriteMeals.splice(Number(b.dataset.removeFavMeal),1);save();render();});
   app.querySelectorAll("[data-remove]").forEach(b=>b.onclick=e=>{e.stopPropagation();data.food.splice(Number(b.dataset.remove),1);save();render();});
