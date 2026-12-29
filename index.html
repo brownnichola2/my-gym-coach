@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 41</title>
+<title>My Gym Coach – Version 42</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -49,7 +49,7 @@ label{display:block;font-size:12px;color:#b8b8c0;margin:9px 0 5px}
 .tag{display:inline-block;background:#242429;color:#ffd1e8;border-radius:20px;padding:4px 8px;font-size:11px}
 
 
-/* Version 41 food capture and barcode lookup */
+/* Version 42 food capture, barcode lookup and readable nutrition precision */
 .food-scan-box{border:1px solid #63304b;background:#21151f;border-radius:12px;padding:12px;margin:12px 0}
 .food-scan-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .food-scan-actions button{flex:1;min-width:125px}
@@ -998,8 +998,16 @@ function render(){
    const labels=["Calories","Protein","Fibre","Carbohydrates","Fat"];
    document.getElementById("meal").value=[p.brands,p.product_name].filter(Boolean).join(" ");
    ids.forEach((id,i)=>{
+    const input=document.getElementById(id);
     const value=fields[i];
-    document.getElementById(id).value=(value!==null&&value!==undefined&&Number.isFinite(Number(value)))?Number(value):"";
+    if(value!==null&&value!==undefined&&Number.isFinite(Number(value))){
+     const exact=Number(value);
+     input.dataset.exactValue=String(exact);
+     input.value=i===0?String(Math.round(exact)):exact.toFixed(1);
+    }else{
+     input.value="";
+     delete input.dataset.exactValue;
+    }
    });
    document.getElementById("foodState").value="as-sold";
    const missing=fields.map((v,i)=>(v===null||v===undefined||!Number.isFinite(Number(v)))?labels[i]:null).filter(Boolean);
@@ -1110,15 +1118,23 @@ function render(){
    resultsBox.innerHTML='<p class="muted">Filtering foods…</p>';
    foodSearchTimer=setTimeout(()=>runFoodSearch(query),450);
   });
+  ["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"].forEach(id=>{
+   document.getElementById(id).addEventListener("input",e=>{delete e.currentTarget.dataset.exactValue;});
+  });
   document.getElementById("calculateFood").onclick=()=>{
    const grams=Number(document.getElementById("foodGrams").value);
    const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
-   const vals=ids.map(id=>document.getElementById(id).value.trim()===""?null:Number(document.getElementById(id).value));
+   const vals=ids.map(id=>{const input=document.getElementById(id);return input.value.trim()===""?null:(input.dataset.exactValue!==undefined?Number(input.dataset.exactValue):Number(input.value));});
    if(!Number.isFinite(grams)||grams<=0||vals.some(v=>v===null||!Number.isFinite(v)||v<0)){alert("Enter the portion weight and complete every missing nutrition value from the packet. Unknown values must not be treated as zero.");return;}
-   const factor=grams/100,rounded=v=>Math.round(v*factor*10)/10;
-   ["cal","protein","fibre","carbs","fat"].forEach((id,i)=>document.getElementById(id).value=rounded(vals[i]));
+   const factor=grams/100;
+   const portion=vals.map(v=>v*factor);
+   // Keep full precision in the calculation; round only the displayed portion values.
+   ["cal","protein","fibre","carbs","fat"].forEach((id,i)=>{
+    const value=portion[i];
+    document.getElementById(id).value=i===0?String(Math.round(value)):value.toFixed(1);
+   });
    const stateLabel={raw:"raw",cooked:"cooked","as-sold":"as sold"}[document.getElementById("foodState").value];
-   document.getElementById("foodCalcMessage").textContent=`Calculated from ${grams}g using ${stateLabel} values per 100g. Check that your reference matches the food you weighed.`;
+   document.getElementById("foodCalcMessage").textContent=`Calculated from ${grams}g using ${stateLabel} values per 100g. Calories are shown to the nearest kcal and macros to 1 decimal place. Check and correct the reference values against the packet before saving.`;
   };
   document.getElementById("foodForm").onsubmit=e=>{
    e.preventDefault();
