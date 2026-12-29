@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 43</title>
+<title>My Gym Coach – Version 44</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -185,6 +185,38 @@ label,.muted,.card small{color:#b8b8c0}
 
 /* Version 43: calmer, simplified home dashboard */
 .home-welcome{padding:8px 2px 18px}.home-kicker,.home-eyebrow{font-size:10px;letter-spacing:1.35px;font-weight:800;color:#ff83c1}.home-welcome h1{font-size:25px;line-height:1.15;margin:9px 0 6px;color:#fff}.home-welcome p{font-size:13px;color:#aaa7b0;margin:0}.home-main-card{background:linear-gradient(145deg,#21101b,#171719 72%);border:1px solid #743052;border-radius:19px;padding:18px;margin-bottom:20px}.home-section-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.home-big-number{font-size:29px;font-weight:850;margin-top:7px;letter-spacing:-.8px}.home-big-number small{font-size:13px;font-weight:500;color:#b9b4bd;letter-spacing:0}.home-pink-pill{background:#ff2d9a22;color:#ff8bc5;border:1px solid #ff2d9a66;border-radius:20px;padding:7px 10px;font-size:12px;font-weight:800}.home-track,.home-protein-track,.home-mini-track{height:7px;background:#39313a;border-radius:20px;overflow:hidden}.home-track{margin:16px 0 9px}.home-track span,.home-protein-track span,.home-mini-track i{display:block;height:100%;background:linear-gradient(90deg,#ff2d9a,#ff8bc5);border-radius:20px}.home-subline{display:flex;justify-content:space-between;align-items:center;color:#bdb7c0;font-size:11px}.home-text-button{border:0;background:none;color:#ff8bc5;font-size:12px;font-weight:750;padding:4px}.home-protein-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border-top:1px solid #ffffff16;margin-top:17px;padding-top:15px}.home-protein-row strong{font-size:18px;display:inline-block;margin-top:4px}.home-protein-row small{font-size:11px;color:#aaa}.home-protein-track{min-width:35px}.home-protein-remaining{font-size:10px;color:#c4bdc6;white-space:nowrap}.home-section-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px}.home-section-heading h2{margin:0;font-size:17px}.home-macro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.home-mini-card{background:#171719;border:1px solid #353139;border-radius:14px;padding:12px 10px;min-width:0}.home-mini-card>span{display:block;font-size:9px;letter-spacing:1px;color:#aaa;font-weight:800}.home-mini-card strong{display:block;font-size:20px;margin:7px 0 1px}.home-mini-card small{font-size:10px;color:#a9a3ad}.home-mini-track{height:5px;margin-top:10px}.home-two-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.home-stat-card{text-align:left;background:#171719;border:1px solid #353139;color:#f5f5f7;border-radius:15px;padding:13px;min-width:0}.home-stat-icon{display:block;font-size:19px;margin-bottom:8px}.home-stat-card strong{display:block;font-size:22px;margin:6px 0 3px}.home-stat-card small{display:block;font-size:10px;color:#b6b0ba}.home-stat-card .home-mini-track{margin-top:10px}.home-water-card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#171719;border:1px solid #353139;border-radius:15px;padding:14px;margin-top:12px}.home-water-card strong{display:block;font-size:21px;margin-top:5px}.home-water-actions{display:flex;gap:6px}.home-water-actions button{font-size:11px;padding:8px}.home-workout-card{background:linear-gradient(135deg,#1b171b,#171719);border:1px solid #49303d;border-radius:15px;padding:15px}.home-workout-card h3{font-size:16px;margin:7px 0}.home-workout-card p{font-size:11px;color:#aaa;margin:0 0 13px}.home-workout-card .primary{width:100%}.home-checklist{background:#171719;border:1px solid #353139;border-radius:14px;margin-top:14px;padding:13px}.home-checklist summary{cursor:pointer;list-style:none;font-size:13px;font-weight:750}.home-checklist summary::-webkit-details-marker{display:none}.home-checklist summary span{float:right;color:#ff8bc5;font-size:11px;font-weight:600}.home-checklist-content{padding-top:8px}.home-check-row{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #302c32;font-size:12px;color:#c9c3cc}.home-check-row b{color:#777}.home-check-row b.is-done{color:#ff65ad}.home-footnote{font-size:10px;line-height:1.5;color:#817b85;margin:14px 2px 4px}
+
+
+/* Version 44 – calmer, clearer Food Diary layout */
+#app:has(#foodForm) > h2:first-child{font-size:25px;letter-spacing:-.5px;margin:8px 0 16px}
+#app:has(#foodForm) > .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}
+#app:has(#foodForm) > .cards .card{border-radius:17px;padding:15px;min-width:0;margin:0;background:linear-gradient(145deg,#1b171b,#121214);border:1px solid #39343a;box-shadow:none}
+#app:has(#foodForm) > .cards .card:first-child{grid-column:1/-1;border-color:#713454;background:linear-gradient(135deg,#21131d,#171419)}
+#app:has(#foodForm) > .cards .card small{display:block;line-height:1.4}
+#app:has(#foodForm) > .cards .card strong{font-size:clamp(19px,5vw,25px);line-height:1.2;margin:7px 0}
+#app:has(#foodForm) > .panel{border-radius:18px;padding:17px;background:#151517;border:1px solid #343438;box-shadow:none;margin:0 0 16px}
+#app:has(#foodForm) > .panel h3{font-size:18px;margin:0 0 14px;letter-spacing:-.2px}
+#app:has(#foodForm) #foodForm>label:first-of-type{font-size:13px;font-weight:600;color:#d4cbd1}
+#app:has(#foodForm) #meal{min-height:49px;font-size:16px;border-radius:12px;background:#202024;border-color:#48434a}
+#app:has(#foodForm) #foodForm>div[style*="border:1px solid"]{border:1px solid #39343a!important;border-radius:16px!important;background:#19171a!important;padding:15px!important;margin:15px 0!important}
+#app:has(#foodForm) #foodForm>div[style*="border:1px solid"]>strong{display:block;font-size:16px;line-height:1.35}
+#app:has(#foodForm) #foodLookup{min-height:47px;border-radius:11px}
+#app:has(#foodForm) #searchFoodDB{min-height:47px;padding:10px 13px}
+#app:has(#foodForm) .food-scan-box{background:#211720;border:1px solid #593149;border-radius:14px;padding:14px;margin:14px 0}
+#app:has(#foodForm) .food-scan-box>strong{font-size:15px;line-height:1.4}
+#app:has(#foodForm) .food-helper{font-size:12px;line-height:1.55}
+#app:has(#foodForm) #foodBarcode{min-height:48px;border-radius:11px}
+#app:has(#foodForm) .food-scan-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#app:has(#foodForm) .food-scan-actions button{min-height:48px;min-width:0;font-size:13px;line-height:1.3}
+#app:has(#foodForm) #stopBarcodeScan{grid-column:1/-1}
+#app:has(#foodForm) #foodForm .row{gap:9px;align-items:end}
+#app:has(#foodForm) #foodForm input:not([type=file]),#app:has(#foodForm) #foodForm select{min-height:47px;border-radius:11px;width:100%;min-width:0}
+#app:has(#foodForm) #calculateFood{min-height:48px;border-radius:12px;margin-top:12px}
+#app:has(#foodForm) #foodForm>button.primary{min-height:54px;border-radius:14px;font-size:16px;box-shadow:0 5px 16px #ff2d9a24}
+#app:has(#foodForm) #foodForm>label.secondary{background:#211720;border:1px solid #593149;color:#ffd1e8}
+#app:has(#foodForm) .entry{line-height:1.5}
+@media(max-width:390px){#app:has(#foodForm) > .cards{gap:8px}#app:has(#foodForm) > .cards .card{padding:12px}#app:has(#foodForm) .food-scan-actions{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
