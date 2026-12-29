@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 40</title>
+<title>My Gym Coach – Version 41</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -48,7 +48,16 @@ label{display:block;font-size:12px;color:#b8b8c0;margin:9px 0 5px}
 .smallbtn{padding:7px 9px;font-size:12px}
 .tag{display:inline-block;background:#242429;color:#ffd1e8;border-radius:20px;padding:4px 8px;font-size:11px}
 
+
+/* Version 41 food capture and barcode lookup */
+.food-scan-box{border:1px solid #63304b;background:#21151f;border-radius:12px;padding:12px;margin:12px 0}
+.food-scan-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.food-scan-actions button{flex:1;min-width:125px}
+#barcodeVideo{width:100%;max-height:230px;object-fit:cover;border-radius:10px;background:#080808;margin-top:9px}
+.food-photo-preview img{width:100%;max-height:210px;object-fit:contain;border-radius:10px;margin-top:8px}
+.food-helper{font-size:12px;line-height:1.5;color:#c6c0c7}
 /* Black and hot-pink premium theme */
+
 body{background:#080808;color:#f5f5f7}
 header{background:linear-gradient(135deg,#050505 0%,#190811 100%);border-bottom:1px solid #ff2d9a55}
 .card,.panel{background:#171719;border:1px solid #38383e;box-shadow:0 5px 18px #0009}
@@ -194,7 +203,7 @@ label,.muted,.card small{color:#b8b8c0}
 </nav>
 <script>
 "use strict";
-const KEY="myGymCoach_v1";
+const KEY="myGymCoach_v1"; // Keep the existing storage key so Version 40 data is retained.
 const initial={
  weight:78.5,calTarget:1665,proteinTarget:102,fibreTarget:27,carbsTarget:223,fatTarget:41,stepTarget:10000,
  day:0,done:{},weights:{},food:[],weighins:[],steps:0,water:0,
@@ -937,6 +946,19 @@ function render(){
    <p class="muted" style="font-size:12px">Search the food database for a packaged product, choose the correct match, then enter how many grams you ate. You can also use the nutrition label as a fallback.</p>
    <div class="row"><div style="flex:1"><label>Search food or product</label><input id="foodLookup" type="search" placeholder="e.g. Tesco Greek yoghurt"></div><div style="align-self:end"><button type="button" class="secondary" id="searchFoodDB">Search database</button></div></div>
    <div id="foodLookupResults" aria-live="polite"></div>
+   <div class="food-scan-box">
+    <strong style="color:#ff8bc4">▦ Scan a product barcode</strong>
+    <p class="food-helper">Scan a barcode where your browser supports camera barcode detection, or type the digits from the packet. We'll look up the product and its available nutrition values.</p>
+    <label>Barcode number</label>
+    <input id="foodBarcode" inputmode="numeric" autocomplete="off" placeholder="Enter barcode digits" style="width:100%">
+    <div class="food-scan-actions">
+     <button type="button" class="secondary" id="lookupBarcode">Look up barcode</button>
+     <button type="button" class="secondary" id="startBarcodeScan">Use camera scanner</button>
+     <button type="button" class="secondary" id="stopBarcodeScan" hidden>Stop camera</button>
+    </div>
+    <video id="barcodeVideo" playsinline muted hidden></video>
+    <p id="barcodeMessage" class="food-helper" aria-live="polite" style="margin-bottom:0">Camera scanning depends on browser support. Manual barcode lookup is always available when you have the digits.</p>
+   </div>
    <p class="muted" style="font-size:11px">Packaged-product results are supplied by Open Food Facts and may be incomplete. Check the brand and product match against your packet.</p>
    <strong style="color:#ff8bc4;display:block;margin-top:14px">⚖️ Weighed food calculator</strong>
    <p class="muted" style="font-size:12px">Enter the weight you ate. Select the same raw, cooked or packaged state as the nutrition reference. Values below are filled from your selected database result, or can be entered from a label.</p>
@@ -948,8 +970,8 @@ function render(){
   </div>
   <div class="row"><div><label>Total calories</label><input id="cal" type="number" min="0" step="0.1" required></div><div><label>Total protein (g)</label><input id="protein" type="number" min="0" step="0.1" required></div></div>
   <div class="row"><div><label>Fibre (g)</label><input id="fibre" type="number" min="0" step="0.1" value="0"></div><div><label>Carbs (g)</label><input id="carbs" type="number" min="0" step="0.1" value="0"></div><div><label>Fat (g)</label><input id="fat" type="number" min="0" step="0.1" value="0"></div></div>
-  <label class="secondary" style="display:block;text-align:center;padding:12px;border-radius:10px;margin-top:10px">📷 Add meal photo<input id="mealPhoto" type="file" accept="image/*" capture="environment" style="display:none"></label><div id="mealPhotoPreview"></div>
-  <p class="muted">Photo logging helps you record the meal. Enter or confirm the nutrition values yourself; this version does not automatically identify food from a photo.</p>
+  <label class="secondary" style="display:block;text-align:center;padding:12px;border-radius:10px;margin-top:10px">📷 Photograph your meal<input id="mealPhoto" type="file" accept="image/*" capture="environment" style="display:none"></label><div id="mealPhotoPreview" class="food-photo-preview"></div>
+  <p class="food-helper">Keep a photo with this diary entry, then confirm the meal name and nutrition. Automatic recognition of a home-cooked meal is not available in this standalone, no-server version; a photo alone cannot reliably determine ingredients or portion weights. Packaged foods can be looked up by name or barcode.</p>
   <button class="primary" style="margin-top:13px;width:100%">Save meal and nutrition</button></form>`)}
   ${box("Favourite meals",(data.favoriteMeals||[]).map((m,i)=>`<div class="entry"><strong>${esc(m.meal)}</strong><br><span class="muted">${m.cal} kcal · ${m.protein}g protein · ${m.fibre||0}g fibre · ${m.carbs||0}g carbs · ${m.fat||0}g fat</span><button class="primary smallbtn" data-use-fav-meal="${i}">Add today</button> <button class="secondary smallbtn" data-remove-fav-meal="${i}">Remove favourite</button></div>`).join("")||"<p class='muted'>Save meals you eat regularly using the Favourite button on a food entry.</p>")}
   <h2>Today's entries</h2>
@@ -960,6 +982,91 @@ function render(){
   const lookupButton=document.getElementById("searchFoodDB");
   const foodSearchInput=document.getElementById("foodLookup");
   const resultsBox=document.getElementById("foodLookupResults");
+  const barcodeInput=document.getElementById("foodBarcode");
+  const barcodeMessage=document.getElementById("barcodeMessage");
+  const barcodeVideo=document.getElementById("barcodeVideo");
+  const barcodeLookupButton=document.getElementById("lookupBarcode");
+  const barcodeStartButton=document.getElementById("startBarcodeScan");
+  const barcodeStopButton=document.getElementById("stopBarcodeScan");
+  let barcodeStream=null,barcodeActive=false,barcodeDetector=null;
+
+  function loadFoodProduct(p,sourceLabel){
+   const n=p.nutriments||{};
+   const kcal=n["energy-kcal_100g"]??n["energy-kcal_value"]??(n["energy_100g"]!=null?Number(n["energy_100g"])/4.184:null);
+   const fields=[kcal,n.proteins_100g,n.fiber_100g??n.fibers_100g,n.carbohydrates_100g,n.fat_100g];
+   const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
+   const labels=["Calories","Protein","Fibre","Carbohydrates","Fat"];
+   document.getElementById("meal").value=[p.brands,p.product_name].filter(Boolean).join(" ");
+   ids.forEach((id,i)=>{
+    const value=fields[i];
+    document.getElementById(id).value=(value!==null&&value!==undefined&&Number.isFinite(Number(value)))?Number(value):"";
+   });
+   document.getElementById("foodState").value="as-sold";
+   const missing=fields.map((v,i)=>(v===null||v===undefined||!Number.isFinite(Number(v)))?labels[i]:null).filter(Boolean);
+   document.getElementById("foodCalcMessage").textContent="Enter your portion weight. Complete any blank nutrition values from the packet; blank values are unknown, not zero.";
+   barcodeMessage.textContent=sourceLabel+" loaded per 100g as sold. Check the product and values against the packet."+(missing.length?" Missing values: "+missing.join(", ")+".":" All five values were supplied; still check the packet.");
+  }
+
+  async function lookupFoodBarcode(){
+   const code=barcodeInput.value.replace(/\D/g,"");
+   if(!/^\d{8,14}$/.test(code)){barcodeMessage.textContent="Enter a valid product barcode (8–14 digits).";return;}
+   barcodeLookupButton.disabled=true;barcodeMessage.textContent="Looking up barcode…";
+   try{
+    const url="https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(code)+".json?fields=product_name,brands,quantity,code,nutriments";
+    const response=await fetch(url,{method:"GET",mode:"cors",cache:"no-store"});
+    if(!response.ok)throw new Error("Database returned HTTP "+response.status);
+    const result=await response.json();
+    if(!result||result.status!==1||!result.product)throw new Error("No product was found for that barcode.");
+    loadFoodProduct(result.product,"Barcode product");
+   }catch(err){
+    barcodeMessage.textContent=(err&&err.message?err.message:"Barcode lookup failed")+". Check the digits or search by product name instead.";
+   }finally{barcodeLookupButton.disabled=false;}
+  }
+  barcodeLookupButton.onclick=lookupFoodBarcode;
+  barcodeInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lookupFoodBarcode();}});
+
+  function stopBarcodeCamera(){
+   barcodeActive=false;
+   if(barcodeStream){barcodeStream.getTracks().forEach(track=>track.stop());barcodeStream=null;}
+   barcodeVideo.pause();barcodeVideo.srcObject=null;barcodeVideo.hidden=true;barcodeStopButton.hidden=true;
+   barcodeStartButton.disabled=false;
+  }
+  barcodeStopButton.onclick=stopBarcodeCamera;
+  barcodeStartButton.onclick=async()=>{
+   if(!("BarcodeDetector" in window)){
+    barcodeMessage.textContent="This browser does not support built-in camera barcode scanning. Type the barcode digits above, or use product-name search.";
+    return;
+   }
+   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    barcodeMessage.textContent="Camera access is unavailable in this browser. Type the barcode digits instead.";
+    return;
+   }
+   try{
+    barcodeDetector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+    barcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    barcodeVideo.srcObject=barcodeStream;barcodeVideo.hidden=false;
+    await barcodeVideo.play();
+    barcodeActive=true;barcodeStartButton.disabled=true;barcodeStopButton.hidden=false;
+    barcodeMessage.textContent="Point the rear camera at the product barcode and hold still.";
+    const scan=async()=>{
+     if(!barcodeActive)return;
+     try{
+      const codes=await barcodeDetector.detect(barcodeVideo);
+      if(codes&&codes.length){
+       barcodeInput.value=codes[0].rawValue||"";
+       stopBarcodeCamera();
+       await lookupFoodBarcode();
+       return;
+      }
+     }catch(err){}
+     if(barcodeActive)setTimeout(scan,250);
+    };
+    scan();
+   }catch(err){
+    stopBarcodeCamera();
+    barcodeMessage.textContent="Could not start the camera. Check camera permission, or type the barcode digits manually.";
+   }
+  };
   let foodSearchTimer=null,foodSearchSequence=0;
   const runFoodSearch=async(query)=>{
    query=query.trim();
@@ -983,21 +1090,9 @@ function render(){
     if(!products.length){resultsBox.innerHTML='<p class="muted">No usable matches found. Try the brand and product name, scan the packet barcode when available, or enter the packet values manually.</p>';return;}
     resultsBox.innerHTML='<p class="muted" style="font-size:12px">Choose the exact product and brand:</p>'+products.map((p,i)=>`<button type="button" class="secondary" data-food-result="${i}" style="display:block;width:100%;text-align:left;margin:6px 0;padding:10px;white-space:normal"><strong>${esc(p.product_name)}</strong><br><small>${esc(p.brands||"Brand not listed")} · ${esc(p.quantity||"Pack size not listed")}</small></button>`).join("");
     resultsBox.querySelectorAll("[data-food-result]").forEach(button=>button.onclick=()=>{
-     const p=products[Number(button.dataset.foodResult)],n=p.nutriments||{};
-     const kcal=n["energy-kcal_100g"]??n["energy-kcal_value"]??(n["energy_100g"]!=null?Number(n["energy_100g"])/4.184:null);
-     const fields=[kcal,n.proteins_100g,n.fiber_100g??n.fibers_100g,n.carbohydrates_100g,n.fat_100g];
-     const ids=["per100Cal","per100Protein","per100Fibre","per100Carbs","per100Fat"];
-     const labels=["Calories","Protein","Fibre","Carbohydrates","Fat"];
-     document.getElementById("meal").value=[p.brands,p.product_name].filter(Boolean).join(" ");
-     ids.forEach((id,i)=>{
-      const value=fields[i];
-      document.getElementById(id).value=(value!==null&&value!==undefined&&Number.isFinite(Number(value)))?Number(value):"";
-     });
-     document.getElementById("foodState").value="as-sold";
-     const missing=fields.map((v,i)=>(v===null||v===undefined||!Number.isFinite(Number(v)))?labels[i]:null).filter(Boolean);
-     resultsBox.innerHTML=`<p style="color:#ff8bc4;font-size:13px">✓ Selected ${esc(p.product_name)}. Available values loaded per 100g as sold.</p>`+
-      (missing.length?`<p class="muted" style="font-size:12px">Not supplied by the database: <strong>${missing.join(", ")}</strong>. Check the packet and fill in these fields before calculating. Blank means unknown, not zero.</p>`:'<p class="muted" style="font-size:12px">All five nutrition values were supplied. Check them against the packet before saving.</p>');
-      document.getElementById("foodCalcMessage").textContent="Enter your portion weight. Complete any blank nutrition values from the packet; blank values are unknown, not zero.";
+     const p=products[Number(button.dataset.foodResult)];
+     loadFoodProduct(p,"Selected product");
+     resultsBox.innerHTML=`<p style="color:#ff8bc4;font-size:13px">✓ Selected ${esc(p.product_name)}. Available values loaded per 100g as sold.</p><p class="muted" style="font-size:12px">Check the product and nutrition against the packet. Any blank value must be completed manually.</p>`;
     });
    }catch(err){
     if(sequence!==foodSearchSequence)return;
@@ -1027,6 +1122,7 @@ function render(){
   };
   document.getElementById("foodForm").onsubmit=e=>{
    e.preventDefault();
+   stopBarcodeCamera();
    const grams=Number(document.getElementById("foodGrams").value)||0;
    const state=document.getElementById("foodState").value;
    const entry={date:date(),meal:document.getElementById("meal").value,cal:Number(document.getElementById("cal").value),protein:Number(document.getElementById("protein").value),fibre:Number(document.getElementById("fibre").value)||0,carbs:Number(document.getElementById("carbs").value)||0,fat:Number(document.getElementById("fat").value)||0,photo:mealPhotoData};
