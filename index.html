@@ -287,7 +287,7 @@ label,.muted,.card small{color:#b8b8c0}
 "use strict";
 const KEY="myGymCoach_v1"; // Keep the existing storage key so Version 40 data is retained.
 const initial={
- weight:78.5,calTarget:1665,proteinTarget:102,fibreTarget:27,carbsTarget:223,fatTarget:41,stepTarget:10000,
+ weight:78.5,startWeight:78.5,startDate:"29/12/2026",calTarget:1665,proteinTarget:102,fibreTarget:27,carbsTarget:223,fatTarget:41,stepTarget:10000,
  day:0,done:{},weights:{},food:[],weighins:[],steps:0,water:0,
  workouts:[],measurements:[],exerciseLogs:[],favorites:[],customWorkouts:[],healthLogs:[],mealPlans:[],goals:[],progressPhotos:[],sleepHours:0,energyLevel:"",moodLevel:""
 };
@@ -301,6 +301,9 @@ try{
  if(!Number.isInteger(Number(data.day))||Number(data.day)<0||Number(data.day)>6)data.day=0;
  if(!Array.isArray(data.food))data.food=[];
  if(!Array.isArray(data.weighins))data.weighins=[];
+ if(!Number.isFinite(Number(data.startWeight))||Number(data.startWeight)<=0)data.startWeight=78.5;
+ if(!data.startDate)data.startDate="29/12/2026";
+ if(data.weighins.length===0){data.weighins.push({date:data.startDate,weight:Number(data.startWeight),baseline:true});}
  if(!Array.isArray(data.workouts))data.workouts=[];
  if(!Array.isArray(data.measurements))data.measurements=[];
  if(!Array.isArray(data.exerciseLogs))data.exerciseLogs=[];
@@ -1264,11 +1267,12 @@ function render(){
  if(page==="progress"){
   const logs=(data.weighins||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
   const latest=logs.length?Number(logs[logs.length-1].weight):Number(data.weight)||0;
-  const earliest=logs.length?Number(logs[0].weight):latest;
-  const change=logs.length>1?latest-earliest:0;
-  const changeLabel=logs.length>1?(change>0?"+":"")+change.toFixed(1)+" kg":"Add another weigh-in";
+  const startingWeight=Number(data.startWeight)||78.5;
+  const earliest=startingWeight;
+  const change=latest-startingWeight;
+  const changeLabel=(change>0?"+":"")+change.toFixed(1)+" kg";
   const chart=(()=>{
-   if(logs.length<2)return `<div class="progress-empty">Your weight chart will appear after you log at least two weigh-ins.</div>`;
+   if(logs.length<2)return `<div class="progress-empty">Your starting weight of ${startingWeight.toFixed(1)} kg is saved. Log your next weigh-in to see your progress chart.</div>`;
    const vals=logs.map(x=>Number(x.weight)).filter(Number.isFinite),min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
    const pts=logs.map((x,i)=>({x:18+i*(264/(logs.length-1)),y:12+(max-Number(x.weight))/span*106,w:Number(x.weight)}));
    const line=pts.map((q,i)=>(i?"L":"M")+q.x.toFixed(1)+" "+q.y.toFixed(1)).join(" ");
@@ -1278,8 +1282,9 @@ function render(){
   const photos=(data.progressPhotos||[]).slice().reverse();
   const photoHtml=photos.length?`<div class="progress-photo-grid" style="margin-top:12px">${photos.map((p,i)=>`<div class="progress-photo-card">${p.src?`<img src="${p.src}" alt="${esc(p.label||"Progress photo")}">`:""}<strong>${esc(p.label||"Progress photo")}</strong><div class="muted">${esc(p.date||"")}</div><button class="secondary smallbtn" data-photo-remove="${data.progressPhotos.length-1-i}" style="margin-top:7px">Remove</button></div>`).join("")}</div>`:`<div class="progress-empty" style="margin-top:10px">Your progress photos will appear here.</div>`;
   app.innerHTML=`<div class="progress-section-title"><div><div class="home-eyebrow">YOUR JOURNEY</div><h2 style="margin:5px 0">Your progress</h2><p class="muted" style="margin:0">Small steps add up. Track your changes here.</p></div></div>
-  <div class="progress-hero"><div class="eyebrow">LATEST WEIGHT</div><div class="big-number">${latest.toFixed(1)} kg</div><div class="muted">${logs.length?"Last recorded weigh-in · "+esc(logs[logs.length-1].date):"Current weight · Add a weigh-in to start your trend"}</div></div>
-  <div class="progress-stat-grid"><div class="progress-stat"><small>CHANGE BETWEEN LOGGED WEIGH-INS</small><strong>${logs.length>1?(change>0?"+":"")+change.toFixed(1)+" kg":"—"}</strong></div><div class="progress-stat"><small>WEIGH-INS</small><strong>${logs.length}</strong></div><div class="progress-stat"><small>WORKOUTS SAVED</small><strong>${(data.workouts||[]).length}</strong></div><div class="progress-stat"><small>MEASUREMENTS</small><strong>${(data.measurements||[]).length}</strong></div></div>
+  <div class="progress-hero"><div class="eyebrow">LATEST WEIGHT</div><div class="big-number">${latest.toFixed(1)} kg</div><div class="muted">${logs.length?"Latest recorded · "+esc(logs[logs.length-1].date):"Starting weight"}</div></div>
+  <div class="progress-stat-grid"><div class="progress-stat"><small>CHANGE SINCE START</small><strong>${change>0?"+":""}${change.toFixed(1)} kg</strong></div><div class="progress-stat"><small>WEIGH-INS</small><strong>${logs.length}</strong></div><div class="progress-stat"><small>WORKOUTS SAVED</small><strong>${(data.workouts||[]).length}</strong></div><div class="progress-stat"><small>MEASUREMENTS</small><strong>${(data.measurements||[]).length}</strong></div></div>
+  ${box("Your starting point",`<div class="cards"><div class="card"><small>STARTING WEIGHT</small><strong>${startingWeight.toFixed(1)} kg</strong><span class="muted">${esc(data.startDate||"29/12/2026")}</span></div><div class="card"><small>CHANGE SINCE START</small><strong>${change>0?"+":""}${change.toFixed(1)} kg</strong><span class="muted">Latest: ${latest.toFixed(1)} kg</span></div></div><p class="muted">Your progress is measured from your original starting weight, not reset when you add a new weigh-in.</p>`)}
   ${box("Weight trend",`${chart}<div class="row" style="margin-top:12px"><input id="newWeight" type="number" step=".1" min="1" placeholder="Weight in kg"><button class="primary" id="saveWeight">Log weight</button></div>`)}
   ${box("Daily activity",`<div class="row"><div><label>Steps today</label><input id="newSteps" type="number" value="${esc(data.steps)}" min="0"></div><div><label>Water (litres)</label><input id="newWater" type="number" min="0" step=".1" value="${esc(data.water)}"></div></div><div class="row" style="margin-top:10px"><button class="secondary" id="water250">+250 ml</button><button class="secondary" id="water500">+500 ml</button></div><button class="primary" id="saveSteps" style="width:100%;margin-top:10px">Save steps</button><button class="secondary" id="saveWater" style="width:100%;margin-top:8px">Save water</button>`)}
   ${box("Body measurements",`<p class="muted">Record measurements over time to see changes beyond the scales.</p><div class="row"><input id="measureName" placeholder="e.g. Waist"><input id="measureValue" type="number" step=".1" placeholder="cm"></div><button class="primary" id="saveMeasure" style="width:100%;margin-top:10px">Save measurement</button>${(data.measurements||[]).slice().reverse().map(x=>`<div class="entry"><strong>${esc(x.name)}</strong> · ${esc(x.value)} cm <span class="muted">${esc(x.date)}</span></div>`).join("")||"<p class='muted'>Your saved measurements will appear here.</p>"}`)}
