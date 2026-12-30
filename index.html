@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 55</title>
+<title>My Gym Coach – Version 56</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -499,6 +499,9 @@ function date(){return new Date().toLocaleDateString("en-GB");}
 function todayFood(){return data.food.filter(x=>x.date===date());}
 function totals(){return todayFood().reduce((a,x)=>({cal:a.cal+(Number(x.cal)||0),protein:a.protein+(Number(x.protein)||0),fibre:a.fibre+(Number(x.fibre)||0),carbs:a.carbs+(Number(x.carbs)||0),fat:a.fat+(Number(x.fat)||0)}),{cal:0,protein:0,fibre:0,carbs:0,fat:0});}
 function setPage(p){
+ // Opening the Gym tab always selects today's weekday. Selecting another
+ // day inside the Gym calendar remains possible until Gym is opened again.
+ if(p==="gym")data.day=(new Date().getDay()+6)%7;
  page=p;
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  render();
