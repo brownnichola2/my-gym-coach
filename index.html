@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#080808">
-<title>My Gym Coach – Version 54</title>
+<title>My Gym Coach – Version 55</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
@@ -1319,6 +1319,25 @@ function render(){
     }).join("");
   })()}`)}
   ${box("Transformation snapshot",`<p class="muted">A quick view of the progress you have recorded so far.</p><div class="cards"><div class="card"><small>WEIGHT CHANGE</small><strong>${totalChange<0?Math.abs(totalChange).toFixed(1)+" kg lost":totalChange>0?totalChange.toFixed(1)+" kg up":"0.0 kg"}</strong><span class="muted">Since ${esc(data.startDate||"your start date")}</span></div><div class="card"><small>MEASUREMENTS TRACKED</small><strong>${new Set((data.measurements||[]).map(x=>String(x.name||"").trim()).filter(Boolean)).size}</strong><span class="muted">Body areas</span></div><div class="card"><small>PROGRESS PHOTOS</small><strong>${photos.length}</strong><span class="muted">Saved on this device</span></div><div class="card"><small>WORKOUTS SAVED</small><strong>${(data.workouts||[]).length}</strong><span class="muted">Training sessions</span></div></div><h3 style="margin:16px 0 8px">Milestones</h3><div class="entry">${totalChange<0?`<strong>🎉 ${Math.abs(totalChange).toFixed(1)} kg down</strong><div class="muted">Change from your starting weight</div>`:`<strong>🌱 Your journey is underway</strong><div class="muted">Your progress will build as you log weigh-ins.</div>`}</div><div class="entry"><strong>${(data.measurements||[]).length>=1?"✓":"○"} First body measurement</strong><span class="muted" style="float:right">${(data.measurements||[]).length>=1?"Achieved":"To do"}</span></div><div class="entry"><strong>${photos.length>=1?"✓":"○"} First progress photo</strong><span class="muted" style="float:right">${photos.length>=1?"Achieved":"To do"}</span></div><div class="entry"><strong>${(data.workouts||[]).length>=5?"✓":"○"} Five saved workouts</strong><span class="muted" style="float:right">${(data.workouts||[]).length>=5?"Achieved":`${(data.workouts||[]).length}/5`}</span></div>`)}
+  ${box("Achievements & monthly recap",(()=>{
+    const lost=Math.max(0,startingWeight-latest);
+    const workoutCount=(data.workouts||[]).length;
+    const measurementCount=new Set((data.measurements||[]).map(x=>String(x.name||"").trim()).filter(Boolean)).size;
+    const photoCount=photos.length;
+    const monthStart=new Date(todayDate.getFullYear(),todayDate.getMonth(),1);
+    const monthLogs=logs.filter(x=>{const d=parseWeightDate(x.date);return d&&d>=monthStart&&d<=todayDate;});
+    const monthDelta=monthLogs.length>1?Number(monthLogs[monthLogs.length-1].weight)-Number(monthLogs[0].weight):null;
+    const ring=(label,value,target,unit)=>{const pct=Math.max(0,Math.min(100,target?value/target*100:0));return `<div class="card" style="text-align:center"><div style="width:76px;height:76px;margin:4px auto 10px;border-radius:50%;background:conic-gradient(#ff2d9a ${pct}%,#39343a 0);display:grid;place-items:center"><div style="width:60px;height:60px;border-radius:50%;background:#171719;display:grid;place-items:center;font-weight:800">${Math.round(pct)}%</div></div><strong>${esc(label)}</strong><div class="muted">${value}${unit} / ${target}${unit}</div></div>`;};
+    const badges=[
+      {icon:"🌱",name:"Journey started",done:true,detail:"Your starting point is saved"},
+      {icon:"📏",name:"First measurement",done:measurementCount>=1,detail:"Record a body measurement"},
+      {icon:"📸",name:"First progress photo",done:photoCount>=1,detail:"Save a progress photo"},
+      {icon:"🏋️",name:"Five workouts",done:workoutCount>=5,detail:`${Math.min(workoutCount,5)} of 5 saved`},
+      {icon:"⚖️",name:"1 kg milestone",done:lost>=1,detail:lost>=1?"1 kg or more below starting weight":"Keep logging to track your change"},
+      {icon:"🏆",name:"5 kg milestone",done:lost>=5,detail:lost>=5?"5 kg or more below starting weight":"A future milestone"}
+    ];
+    return `<p class="muted">Small wins count. These rings and badges update from the information you save in the app.</p><div class="cards">${ring("Workouts",workoutCount,5,"")}${ring("Measurements",measurementCount,5,"")}${ring("Photos",photoCount,5,"")}</div><h3 style="margin:16px 0 8px">Achievement badges</h3><div class="cards">${badges.map(b=>`<div class="card" style="opacity:${b.done?1:.58}"><div style="font-size:25px">${b.done?b.icon:"🔒"}</div><strong>${esc(b.name)}</strong><div class="muted">${b.done?"Achieved":esc(b.detail)}</div></div>`).join("")}</div><h3 style="margin:16px 0 8px">This month</h3><div class="entry"><strong>${monthLogs.length} weigh-in${monthLogs.length===1?"":"s"} recorded</strong><span class="muted" style="float:right">${monthDelta===null?"Trend needs two entries":`${monthDelta>0?"+":""}${monthDelta.toFixed(1)} kg change`}</span></div><div class="entry"><strong>${workoutCount} workouts saved overall</strong><span class="muted" style="float:right">${measurementCount} body areas tracked</span></div>`;
+  })())}
   ${box("Progress photos",`<p class="muted">Keep dated photos to compare your journey over time. Photos stay in this browser on this device.</p><div class="row"><input id="photoLabel" placeholder="e.g. Front view"><label class="secondary" style="padding:10px;border-radius:9px;text-align:center">Add photo<input id="progressCamera" type="file" accept="image/*" capture="environment" style="display:none"></label></div>${photoHtml}`)}
   ${box("Weight history",logs.slice().reverse().map(x=>`<div class="entry">${esc(x.date)} <strong style="float:right">${esc(x.weight)} kg</strong></div>`).join("")||"<p class='muted'>Your weigh-ins will appear here.</p>")}
   ${box("Workout history",data.workouts.length?data.workouts.slice().reverse().map(x=>{const exs=x.exercises||[];const completed=exs.filter(e=>e.completed).length;const setCount=exs.reduce((n,e)=>n+(e.sets||[]).filter(s=>s.done).length,0);return `<details class="history-session"><summary><span>${esc(x.date)} · ${esc(x.name)}<span class="history-hint">Tap to see your exercises, weights and reps</span></span><span style="color:#ff2d9a;font-size:12px;white-space:nowrap">${completed}/${exs.length} done</span></summary><div style="margin-top:12px">${exs.map(ex=>`<div class="history-set"><strong>${esc(ex.name)} ${ex.completed?"✓":""}</strong>${(ex.sets||[]).map((set,j)=>`<div>Set ${j+1}: ${set.weight!==""&&set.weight!=null?esc(set.weight)+" kg":"Weight not entered"} × ${esc(set.reps||"—")} reps ${set.done?"· Completed":"· Not completed"}</div>`).join("")}</div>`).join("")}<div class="history-total">${setCount} sets marked complete · ${exs.length} exercises in this session</div></div></details>`;}).join(""):"<p class='muted'>No workouts recorded yet. Completed sessions will appear here.</p>")}
